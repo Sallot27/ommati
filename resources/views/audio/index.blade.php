@@ -65,8 +65,9 @@
 
     @if ($empty)
         <div class="rounded-2xl bg-surface-2 px-5 py-6 text-center">
-            <p class="font-medium">جاري تجهيز الصوتيات من موقع مداد…</p>
-            <p class="mt-1 text-sm text-muted">تُجلب القائمة تلقائياً، ويمكن تحديثها من لوحة التحكم ← الإعدادات.</p>
+            <p class="font-medium">جاري جلب الصوتيات من موقع مداد…</p>
+            <p class="mt-1 text-sm text-muted">حدّثي الصفحة بعد دقيقة أو دقيقتين.</p>
+            <a href="{{ request()->fullUrl() }}" class="btn btn-soft mt-3">تحديث الصفحة</a>
         </div>
     @elseif ($items->isEmpty())
         <p class="py-8 text-center text-muted">لا توجد مواد بهذا الاختيار.</p>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AudioItem;
 use App\Services\Midad;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class AudioController extends Controller
 {
@@ -31,6 +32,16 @@ class AudioController extends Controller
             ->orderByDesc('published_on')->orderByDesc('id')
             ->paginate(30)->withQueryString();
 
+        // Nothing listed yet (first deploy, or the deploy-time read failed): read the first
+        // pages after this response, at most once every 10 minutes.
+        $empty = ! AudioItem::query()->exists();
+        if ($empty && Cache::add('audio:first-sync', true, now()->addMinutes(10))) {
+            dispatch(function () {
+                @set_time_limit(300);
+                app(Midad::class)->sync(maxPages: 3, full: true);
+            })->afterResponse();
+        }
+
         $last = $request->user()->pref('audio_last');
         $lastItem = is_array($last) ? AudioItem::find($last['id'] ?? 0) : null;
 
@@ -40,7 +51,7 @@ class AudioController extends Controller
             'scholars' => $scholars, 'scholar' => $scholar,
             'q' => $q, 'items' => $items,
             'lastItem' => $lastItem, 'lastPos' => (int) ($last['t'] ?? 0),
-            'empty' => ! AudioItem::query()->exists(),
+            'empty' => $empty,
         ]);
     }
 
