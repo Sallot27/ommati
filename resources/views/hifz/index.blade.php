@@ -40,11 +40,12 @@
 
     <form method="POST" action="{{ route('hifz.target') }}" class="card flex items-center gap-3 px-5 py-3">
         @csrf
-        <label for="target" class="flex-1">عدد الآيات الجديدة كل يوم</label>
+        <label for="target" class="flex-1">مقدار الحفظ الجديد كل يوم</label>
         <select id="target" name="target" onchange="this.form.submit()" class="rounded-xl border border-line bg-surface-2 px-3 py-2 text-lg">
-            @foreach ([1, 2, 3, 5, 7, 10] as $n)
-                <option value="{{ $n }}" @selected($n === $target)>{{ $D($n) }}</option>
+            @foreach ([1, 2, 3, 5, 7, 10, 15, 20] as $n)
+                <option value="{{ $n }}" @selected(! $whole && $n === $target)>{{ $D($n) }} {{ $n <= 10 && $n > 2 ? 'آيات' : 'آية' }}</option>
             @endforeach
+            <option value="whole" @selected($whole)>سورة كاملة</option>
         </select>
     </form>
 

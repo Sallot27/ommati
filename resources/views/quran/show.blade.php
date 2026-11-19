@@ -4,13 +4,22 @@
 
 @section('content')
 @php $D = fn ($n) => \App\Services\Quran::digits($n); @endphp
-<div class="pb-20" x-data="quranReader({{ $surah['n'] }}, @js($reciter), {{ (int) request('a') ?: 'null' }}, {{ request()->boolean('play') ? 'true' : 'false' }})">
+<div class="pb-20" x-data="quranReader({{ $surah['n'] }}, @js($reciter), {{ (int) request('a') ?: 'null' }}, {{ request()->boolean('play') ? 'true' : 'false' }}, @js($bookmarks))">
 
     <div class="mb-4 text-center">
         <p class="text-muted">{{ $surah['type'] }} · {{ $D($surah['count']) }} آية · الصفحة {{ $D($surah['pages'][0]) }}</p>
         @if (! in_array($surah['n'], [1, 9]))
             <p class="quran mt-3 text-center">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>
         @endif
+    </div>
+
+    {{-- Bookmarks in this surah: jump back to where she stopped --}}
+    <div x-show="marks.length" x-cloak class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-muted">علاماتك:</span>
+        <template x-for="m in marks" :key="m.id">
+            <a :href="'#a-' + m.a" @click.prevent="document.getElementById('a-' + m.a)?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+               class="chip inline-flex items-center gap-1 bg-saffron-soft px-3 py-1 text-sm"><x-icon name="star" :size="14" /> الآية <span x-text="ar(m.a)"></span></a>
+        </template>
     </div>
 
     <div class="flex items-center justify-between gap-2">
@@ -23,7 +32,7 @@
             <span id="a-{{ $i + 1 }}" role="button" tabindex="0"
                   @click="openSheet({{ $i + 1 }})" @keydown.enter="openSheet({{ $i + 1 }})"
                   :class="current === {{ $i + 1 }} ? 'bg-saffron-soft rounded-lg' : (sheet === {{ $i + 1 }} ? 'bg-surface-2 rounded-lg' : '')"
-                  class="cursor-pointer scroll-mt-28 transition-colors">{!! \App\Services\Quran::waqfHtml($text) !!}<span class="ayah-no">{{ $D($i + 1) }}</span></span>
+                  class="cursor-pointer scroll-mt-28 transition-colors">{!! \App\Services\Quran::waqfHtml($text) !!}<span class="ayah-no">{{ $D($i + 1) }}</span><span x-show="isMarked({{ $surah['n'] }}, {{ $i + 1 }})" x-cloak class="ayah-mark" title="علامة"><x-icon name="star" :size="16" /></span></span>
         @endforeach
     </article>
 
@@ -82,6 +91,22 @@
                 <a :href="'{{ route('hifz.learn', $surah['n']) }}?from=' + sheet" class="btn btn-soft"><x-icon name="sprout" :size="20" /> أحفظها</a>
                 <a :href="'{{ route('mushaf') }}?s={{ $surah['n'] }}&a=' + sheet" class="btn btn-soft"><x-icon name="book" :size="20" /> في المصحف</a>
             </div>
+            {{-- Bookmark: where we stopped --}}
+            <div class="mt-3 rounded-2xl bg-surface-2 px-3 py-3">
+                <template x-if="!isMarked({{ $surah['n'] }}, sheet)">
+                    <form @submit.prevent="saveMark({{ $surah['n'] }}, sheet, markNote)" class="flex gap-2">
+                        <input x-model="markNote" maxlength="300" placeholder="ملاحظة (اختياري)" class="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-2">
+                        <button class="btn btn-soft shrink-0 bg-saffron-soft"><x-icon name="star" :size="18" /> وقفتُ هنا</button>
+                    </form>
+                </template>
+                <template x-if="isMarked({{ $surah['n'] }}, sheet)">
+                    <div class="flex items-center gap-2">
+                        <x-icon name="star" :size="18" class="text-saffron" />
+                        <span class="flex-1 text-sm">عليها علامة<span x-show="markOf({{ $surah['n'] }}, sheet)?.note" x-text="' — ' + (markOf({{ $surah['n'] }}, sheet)?.note || '')"></span></span>
+                        <button @click="removeMark(markOf({{ $surah['n'] }}, sheet))" class="text-sm text-rose">إزالة العلامة</button>
+                    </div>
+                </template>
+            </div>
 
             <div class="mt-5 flex gap-2 overflow-x-auto" role="tablist">
                 @foreach (['muyassar' => 'الميسّر', 'mukhtasar' => 'المختصر', 'saadi' => 'السعدي'] as $key => $label)
@@ -97,6 +122,7 @@
             </div>
         </section>
     </div>
+    <p x-show="markSaved" x-cloak x-transition class="fixed inset-x-0 z-[70] mx-auto w-fit rounded-full bg-lapis-ink px-4 py-2 text-sm text-white shadow-lg dark:text-[#0f1823]" style="bottom: 7rem" x-text="markSaved"></p>
 </div>
     <x-waqf-sheet />
 @endsection

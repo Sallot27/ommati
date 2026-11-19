@@ -37,6 +37,9 @@
                             {{-- Waqf marks of this line, in the outer margin (right on odd pages, left on even ones) --}}
                             <div class="mushaf-margin" :style="'order:' + (page % 2 ? -1 : 1)">
                               <div class="mushaf-margin-in">
+                                <template x-for="m in lineBookmarks(line)" :key="'b' + m.id">
+                                    <button type="button" class="mark-ribbon" @click="select(m.s + ':' + m.a)" :aria-label="'علامتك: سورة ' + m.name + ' الآية ' + ar(m.a)"><x-icon name="star" :size="12" /></button>
+                                </template>
                                 <div class="tj-dots" x-show="lineRules(line).length">
                                     <template x-for="r in lineRules(line)" :key="r">
                                         <button type="button" class="tj-dot" :style="'--c:' + ruleColor(r)" @click="$dispatch('tajweed', r)" :aria-label="tj.rules[r].name"></button>
@@ -102,6 +105,22 @@
                 <button @click="playFrom(sel)" class="btn btn-primary"><x-icon name="play" :size="20" /> استمعي</button>
                 <a :href="sel ? '{{ url('/hifz/learn') }}/' + sel.split(':')[0] + '?from=' + sel.split(':')[1] : '#'" class="btn btn-soft"><x-icon name="sprout" :size="20" /> أحفظها</a>
             </div>
+            {{-- Bookmark: where we stopped --}}
+            <div class="mt-3 rounded-2xl bg-surface-2 px-3 py-3" x-show="sel">
+                <template x-if="sel && !isMarked(+sel.split(':')[0], +sel.split(':')[1])">
+                    <form @submit.prevent="saveMark(+sel.split(':')[0], +sel.split(':')[1], markNote)" class="flex gap-2">
+                        <input x-model="markNote" maxlength="300" placeholder="ملاحظة (اختياري)" class="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-2">
+                        <button class="btn btn-soft shrink-0 bg-saffron-soft"><x-icon name="star" :size="18" /> وقفتُ هنا</button>
+                    </form>
+                </template>
+                <template x-if="sel && isMarked(+sel.split(':')[0], +sel.split(':')[1])">
+                    <div class="flex items-center gap-2">
+                        <x-icon name="star" :size="18" class="text-saffron" />
+                        <span class="flex-1 text-sm">عليها علامة<span x-text="markOf(+sel.split(':')[0], +sel.split(':')[1])?.note ? ' — ' + markOf(+sel.split(':')[0], +sel.split(':')[1]).note : ''"></span></span>
+                        <button @click="removeMark(markOf(+sel.split(':')[0], +sel.split(':')[1]))" class="text-sm text-rose">إزالة العلامة</button>
+                    </div>
+                </template>
+            </div>
             <div class="mt-5 flex gap-2 overflow-x-auto" role="tablist">
                 @foreach (['muyassar' => 'الميسّر', 'mukhtasar' => 'المختصر', 'saadi' => 'السعدي', 'tadabbur' => 'تدبّر وعمل'] as $key => $label)
                     <button role="tab" @click="tafsirSource = '{{ $key }}'; loadTafsir()"
@@ -132,7 +151,8 @@
                 </select>
             </label>
 
-            <div class="mt-4 grid shrink-0 grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1" role="tablist">
+            <div class="mt-4 grid shrink-0 grid-cols-4 gap-1 rounded-xl bg-surface-2 p-1" role="tablist">
+                <button role="tab" @click="tab = 'marks'" :class="tab === 'marks' ? 'bg-surface shadow-sm' : ''" class="rounded-lg py-2">علاماتي</button>
                 <button role="tab" @click="tab = 'surah'" :class="tab === 'surah' ? 'bg-surface shadow-sm' : ''" class="rounded-lg py-2">السور</button>
                 <button role="tab" @click="tab = 'juz'" :class="tab === 'juz' ? 'bg-surface shadow-sm' : ''" class="rounded-lg py-2">الأجزاء</button>
                 <button role="tab" @click="tab = 'page'" :class="tab === 'page' ? 'bg-surface shadow-sm' : ''" class="rounded-lg py-2">صفحة</button>
@@ -149,6 +169,24 @@
                                     <span class="flex-1" x-text="'سورة ' + s.name"></span>
                                     <span class="text-sm text-muted" x-text="'ص ' + ar(s.page)"></span>
                                 </button>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+                <div x-show="tab === 'marks'">
+                    <p x-show="!marks.length" class="py-6 text-center text-muted">لا توجد علامات بعد. اضغطي على أي آية ثم «وقفتُ هنا».</p>
+                    <ul class="divide-y divide-line">
+                        <template x-for="m in marks" :key="m.id">
+                            <li class="flex items-center gap-2">
+                                <button @click="goMark(m)" class="flex flex-1 items-center gap-3 py-2.5 text-start">
+                                    <x-icon name="star" :size="18" class="text-saffron" />
+                                    <span class="flex-1">
+                                        <span class="block" x-text="'سورة ' + m.name + ' — الآية ' + ar(m.a)"></span>
+                                        <span class="block text-sm text-muted" x-show="m.note" x-text="m.note"></span>
+                                    </span>
+                                    <span class="text-sm text-muted" x-text="'ص ' + ar(pageOf(m))"></span>
+                                </button>
+                                <button @click="removeMark(m)" class="grid size-9 place-items-center rounded-full text-muted hover:bg-surface" aria-label="حذف العلامة"><x-icon name="x" :size="16" /></button>
                             </li>
                         </template>
                     </ul>
@@ -174,6 +212,7 @@
             </div>
         </section>
     </div>
+    <p x-show="markSaved" x-cloak x-transition class="fixed inset-x-0 z-[70] mx-auto w-fit rounded-full bg-lapis-ink px-4 py-2 text-sm text-white shadow-lg dark:text-[#0f1823]" style="bottom: 6rem" x-text="markSaved"></p>
 </div>
 <x-tajweed-sheet />
 <x-waqf-sheet />

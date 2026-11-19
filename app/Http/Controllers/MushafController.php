@@ -44,6 +44,8 @@ class MushafController extends Controller
                 'ayahPages' => $mushaf->ayahPages(),
                 'juz' => $mushaf->juzStarts(),
                 'waqf' => config('waqf.marks'),
+                'bookmarks' => $request->user()->quranBookmarks()->get()
+                    ->map(fn ($b) => QuranBookmarkController::payload($b, $quran))->values(),
                 'tajweed' => [
                     'fontUrl' => rtrim((string) config('tajweed.font_url'), '/'),
                     'rules' => config('tajweed.rules'),

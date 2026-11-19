@@ -85,7 +85,7 @@ class Reminders
             'hifz' => [Setting::get('reminder_hifz'), function () use ($user) {
                 $due = $user->memorized()->whereDate('next_review_on', '<=', now()->toDateString())->count();
                 $target = (int) $user->pref('hifz_daily_target');
-                $body = "وِردك اليوم {$target} آيات جديدة".($due ? " و{$due} آية للمراجعة" : '');
+                $body = ($user->pref('hifz_whole') ? 'وِردك اليوم حفظ سورة كاملة' : "وِردك اليوم {$target} آيات جديدة").($due ? " و{$due} آية للمراجعة" : '');
                 if ($plan = $this->khatma->plan($user)) {
                     $p = $this->khatma->portion($plan);
                     $body .= "، وورد الختمة من صفحة {$p['from']} إلى {$p['to']}";

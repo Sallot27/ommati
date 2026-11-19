@@ -14,6 +14,36 @@
         </span>
         <x-icon name="forward" :size="20" />
     </a>
+
+    @if ($bookmarks->isNotEmpty())
+        @php $lastMark = $bookmarks->first(); @endphp
+        <section class="mb-3 rounded-2xl border border-line bg-surface px-4 py-3">
+            <a href="{{ route('quran.show', $lastMark['s']) }}?a={{ $lastMark['a'] }}" class="flex items-center gap-3">
+                <span class="grid size-10 place-items-center rounded-full bg-saffron-soft text-saffron"><x-icon name="star" :size="20" /></span>
+                <span class="flex-1">
+                    <span class="block font-semibold">أكملي من علامتك</span>
+                    <span class="text-sm text-muted">سورة {{ $lastMark['name'] }} — الآية {{ \App\Services\Quran::digits($lastMark['a']) }}{{ $lastMark['note'] ? ' · '.$lastMark['note'] : '' }}</span>
+                </span>
+                <x-icon name="forward" :size="18" class="text-muted" />
+            </a>
+            @if ($bookmarks->count() > 1)
+                <details class="mt-2">
+                    <summary class="cursor-pointer text-sm text-lapis">كل علاماتك ({{ \App\Services\Quran::digits($bookmarks->count()) }})</summary>
+                    <ul class="mt-1 divide-y divide-line">
+                        @foreach ($bookmarks as $m)
+                            <li class="flex items-center gap-2 py-2">
+                                <a href="{{ route('quran.show', $m['s']) }}?a={{ $m['a'] }}" class="flex-1">
+                                    سورة {{ $m['name'] }} — الآية {{ \App\Services\Quran::digits($m['a']) }}
+                                    @if ($m['note'])<span class="block text-sm text-muted">{{ $m['note'] }}</span>@endif
+                                </a>
+                                <a href="{{ route('mushaf') }}?s={{ $m['s'] }}&a={{ $m['a'] }}" class="text-sm text-muted">في المصحف</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
+        </section>
+    @endif
     @if ($lastRead)
         <a href="{{ route('quran.show', $lastRead['s']) }}?a={{ $lastRead['a'] }}" class="mb-4 flex items-center gap-3 rounded-2xl bg-lapis-ink px-5 py-4 text-white dark:text-[#0f1823]">
             <x-icon name="book" />

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdhkarController;
+use App\Http\Controllers\AudioController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AyahController;
 use App\Http\Controllers\HadithController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\MushafController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PrayerController;
 use App\Http\Controllers\PushController;
+use App\Http\Controllers\QuranBookmarkController;
 use App\Http\Controllers\QuranController;
 use App\Http\Controllers\ReaderAuthController;
 use App\Http\Controllers\SettingsController;
@@ -36,6 +38,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/quran/last-read', [QuranController::class, 'lastRead'])->name('quran.last-read');
     Route::get('/mushaf/{page?}', [MushafController::class, 'show'])->whereNumber('page')->name('mushaf');
     Route::post('/mushaf-page', [MushafController::class, 'save'])->name('mushaf.save');
+    Route::post('/quran/bookmarks', [QuranBookmarkController::class, 'store'])->name('quran.bookmarks.store');
+    Route::delete('/quran/bookmarks/{bookmark}', [QuranBookmarkController::class, 'destroy'])->name('quran.bookmarks.destroy');
+
+    // الصوتيات: محاضرات وخطب الجمعة من موقع مداد
+    Route::get('/audio', [AudioController::class, 'index'])->name('audio');
+    Route::get('/audio/{item}/source', [AudioController::class, 'source'])->middleware('throttle:60,1')->name('audio.source');
+    Route::post('/audio/{item}/progress', [AudioController::class, 'progress'])->name('audio.progress');
+
     Route::get('/listen', [QuranController::class, 'listen'])->name('listen');
 
     // آية اليوم وحديث اليوم
@@ -116,6 +126,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/telegram/approve', [Admin\SettingsController::class, 'telegramApprove'])->name('telegram.approve');
         Route::post('/telegram/revoke', [Admin\SettingsController::class, 'telegramRevoke'])->name('telegram.revoke');
         Route::post('/push/test', [Admin\SettingsController::class, 'pushTest'])->name('push.test');
+        Route::post('/audio/sync', [Admin\SettingsController::class, 'audioSync'])->name('audio.sync');
     });
 });
 

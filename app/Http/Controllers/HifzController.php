@@ -31,6 +31,7 @@ class HifzController extends Controller
             'dueReview' => $user->memorized()->whereDate('next_review_on', '<=', now()->toDateString())->count(),
             'today' => (int) $user->today()->ayahs_memorized,
             'target' => (int) $user->pref('hifz_daily_target'),
+            'whole' => (bool) $user->pref('hifz_whole'),
             'streak' => ActivityDay::streak($user),
         ]);
     }
@@ -49,11 +50,17 @@ class HifzController extends Controller
             }
         }
 
+        // Ayat of this surah still to memorize from here: the whole-surah session length.
+        $remaining = $s['count'] - $from + 1;
+        $whole = (bool) $user->pref('hifz_whole') || $request->boolean('whole');
+
         return view('hifz.learn', [
             'surah' => $s,
             'from' => $from,
             'memorized' => $memorized,
-            'target' => max(1, (int) $user->pref('hifz_daily_target')),
+            'target' => $whole ? $remaining : min($remaining, max(1, (int) $user->pref('hifz_daily_target'))),
+            'remaining' => $remaining,
+            'whole' => $whole,
             'reciters' => Quran::RECITERS,
             'reciter' => Quran::reciter($user->pref('reciter')),
         ]);
@@ -131,8 +138,10 @@ class HifzController extends Controller
 
     public function target(Request $request)
     {
-        $data = $request->validate(['target' => 'required|integer|min:1|max:20']);
-        $request->user()->setPrefs(['hifz_daily_target' => (int) $data['target']]);
+        $data = $request->validate(['target' => 'required|string|in:1,2,3,5,7,10,15,20,whole']);
+        $request->user()->setPrefs($data['target'] === 'whole'
+            ? ['hifz_whole' => true]
+            : ['hifz_whole' => false, 'hifz_daily_target' => (int) $data['target']]);
 
         return back();
     }

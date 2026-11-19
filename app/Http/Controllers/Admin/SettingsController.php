@@ -89,4 +89,15 @@ class SettingsController extends Controller
 
         return back()->with('status', 'تم إرسال إشعار تجريبي لكل الأجهزة المشتركة.');
     }
+
+    /** Read the lists from midad.com now (a full read runs weekly by itself). */
+    public function audioSync(\App\Services\Midad $midad)
+    {
+        @set_time_limit(300);
+        $s = $midad->sync(maxPages: 6, full: true);
+
+        return back()->with('status', $s['pages'] === $s['failed']
+            ? 'تعذّر الوصول إلى موقع مداد الآن. حاول لاحقاً.'
+            : "تم تحديث الصوتيات: أُضيف {$s['added']} وتحدّث {$s['updated']} (قُرئت {$s['pages']} صفحة).");
+    }
 }

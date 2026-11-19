@@ -37,6 +37,10 @@ class HomeController extends Controller
 
         $today = $user->today();
         $target = max(1, (int) $user->pref('hifz_daily_target'));
+        // "Whole surah" mode: the day's portion is reached once something new is memorized today.
+        if ($user->pref('hifz_whole')) {
+            $target = 1;
+        }
         $due = $user->memorized()->whereDate('next_review_on', '<=', now()->toDateString())->count();
 
         // Today's checklist, in the order of a day.
@@ -47,7 +51,8 @@ class HomeController extends Controller
                 'href' => route('adhkar.show', $isMorning ? 'morning' : 'evening'), 'icon' => $isMorning ? 'sun' : 'moon'],
             ['done' => $today->ayahs_memorized >= $target,
                 'title' => 'ورد الحفظ',
-                'sub' => $today->ayahs_memorized >= $target ? 'أتممتِ ورد اليوم' : 'باقي '.Quran::digits($target - min($target, $today->ayahs_memorized)).' آيات',
+                'sub' => $today->ayahs_memorized >= $target ? 'أتممتِ ورد اليوم'
+                    : ($user->pref('hifz_whole') ? 'احفظي سورة كاملة' : 'باقي '.Quran::digits($target - min($target, $today->ayahs_memorized)).' آيات'),
                 'href' => route('hifz.index'), 'icon' => 'sprout'],
         ];
         if ($due > 0) {

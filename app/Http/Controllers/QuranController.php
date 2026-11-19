@@ -15,6 +15,8 @@ class QuranController extends Controller
         return view('quran.index', [
             'surahs' => $quran->index(),
             'mushafPage' => $request->user()->pref('mushaf_page'),
+            'bookmarks' => $request->user()->quranBookmarks()->limit(30)->get()
+                ->map(fn ($b) => QuranBookmarkController::payload($b, $quran))->values(),
             'lastRead' => is_array($lastRead) && $quran->exists((int) $lastRead['s'], (int) $lastRead['a'])
                 ? $lastRead + ['name' => $quran->surah((int) $lastRead['s'])['name']] : null,
         ]);
@@ -31,6 +33,8 @@ class QuranController extends Controller
             'reciters' => Quran::RECITERS,
             'surahReciters' => Quran::SURAH_RECITERS,
             'reciter' => Quran::anyReciter($request->user()->pref('reciter')),
+            'bookmarks' => $request->user()->quranBookmarks()->where('surah', $surah)->get()
+                ->map(fn ($b) => QuranBookmarkController::payload($b, $quran))->values(),
         ]);
     }
 

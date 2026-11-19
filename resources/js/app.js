@@ -354,7 +354,44 @@ Alpine.data('tasbih', () => ({
 
 /* ---------------- Quran reader with recitation and tafsir ---------------- */
 
-Alpine.data('quranReader', (surah, reciter, startAyah = null, autoplay = false) => ({
+/* ---------------- ayah bookmarks ("where we stopped"), shared by the readers ---------------- */
+
+function ayahMarks(list = []) {
+    return {
+        marks: list,
+        markNote: '',
+        markSaved: '',
+        markOf(s, a) {
+            return this.marks.find((m) => m.s === s && m.a === a);
+        },
+        isMarked(s, a) {
+            return !!this.markOf(s, a);
+        },
+        async saveMark(s, a, note = null) {
+            const m = await post('/quran/bookmarks', { surah: s, ayah: a, note: note || null }).catch(() => null);
+            if (!m) return;
+            this.marks = [m, ...this.marks.filter((x) => x.id !== m.id)];
+            this.markNote = '';
+            this.markSaved = `وُضعت العلامة على الآية ${ar(a)}`;
+            vibrate(30);
+            setTimeout(() => { this.markSaved = ''; }, 2500);
+        },
+        async removeMark(m) {
+            await fetch(`/quran/bookmarks/${m.id}`, {
+                method: 'DELETE',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content },
+            }).catch(() => {});
+            this.marks = this.marks.filter((x) => x.id !== m.id);
+        },
+        toggleMark(s, a, note = null) {
+            const m = this.markOf(s, a);
+            return m ? this.removeMark(m) : this.saveMark(s, a, note);
+        },
+    };
+}
+
+Alpine.data('quranReader', (surah, reciter, startAyah = null, autoplay = false, marks = []) => ({
+    ...ayahMarks(marks),
     surah,
     reciter: store.get('reciter', reciter),
     playing: false,
@@ -551,6 +588,30 @@ function tajweedPalette(T, page, dark) {
 }
 
 Alpine.data('mushaf', (cfg) => ({
+    ...ayahMarks(cfg.bookmarks || []),
+    /** Bookmarks whose ayah begins on this line (shown in the margin). */
+    lineBookmarks(line) {
+        const out = [];
+        line.forEach((w) => {
+            if (w.t !== 'w' || !w.k) return;
+            const [s, a] = w.k.split(':').map(Number);
+            if (cfg.ayahPages[s][a - 1] !== this.page) return;
+            const m = this.markOf(s, a);
+            if (m && !out.includes(m) && this.firstWordOfAyah(w)) out.push(m);
+        });
+        return out;
+    },
+    firstWordOfAyah(w) {
+        return this.lines.flat().find((x) => x.t === 'w' && x.k === w.k) === w;
+    },
+    pageOf(m) {
+        return cfg.ayahPages[m.s][m.a - 1];
+    },
+    goMark(m) {
+        this.sheet = null;
+        this.active = `${m.s}:${m.a}`;
+        this.load(cfg.ayahPages[m.s][m.a - 1]);
+    },
     page: cfg.page,
     lines: [],
     font: 1,
@@ -822,6 +883,117 @@ Alpine.data('mushaf', (cfg) => ({
     ar,
 }));
 
+/* ---------------- lectures and khutbas (midad.com) ---------------- */
+
+const lectureAudio = new Audio();
+lectureAudio.preload = 'metadata';
+
+Alpine.data('lecturePlayer', (cfg) => ({
+    current: null,
+    playing: false,
+    loading: false,
+    error: '',
+    time: 0,
+    duration: 0,
+    rate: store.get('lecture.rate', 1),
+    last: cfg.last,
+    _saveAt: 0,
+
+    init() {
+        const a = lectureAudio;
+        a.playbackRate = this.rate;
+        a.addEventListener('timeupdate', () => {
+            this.time = a.currentTime;
+            if (this.current && Math.abs(a.currentTime - this._saveAt) > 15) this.savePos();
+        });
+        a.addEventListener('loadedmetadata', () => { this.duration = a.duration || 0; });
+        a.addEventListener('play', () => { this.playing = true; });
+        a.addEventListener('pause', () => { this.playing = false; this.savePos(); });
+        a.addEventListener('ended', () => { this.playing = false; this.savePos(0); });
+        a.addEventListener('error', () => {
+            if (!this.current) return;
+            this.playing = false;
+            this.loading = false;
+            this.error = 'تعذّر تشغيل هذه المادة الآن';
+        });
+        window.addEventListener('pagehide', () => this.savePos());
+    },
+
+    /** Saved position of an item on this device (seconds). */
+    posOf(id) {
+        return Number(store.get(`lecture.pos.${id}`, 0)) || 0;
+    },
+
+    async play(item, startAt = null) {
+        if (this.current && this.current.id === item.id) return this.toggle();
+        this.savePos();
+        lectureAudio.pause();
+        this.current = item;
+        this.error = '';
+        this.loading = true;
+        this.time = 0;
+        this.duration = 0;
+        try {
+            const res = await fetch(`/audio/${item.id}/source`, { headers: { Accept: 'application/json' } });
+            const data = await res.json();
+            if (!res.ok || !data.url) throw new Error('source');
+            lectureAudio.src = data.url;
+            lectureAudio.playbackRate = this.rate;
+            const at = startAt ?? this.posOf(item.id);
+            if (at > 5) {
+                lectureAudio.addEventListener('loadedmetadata', () => { lectureAudio.currentTime = at; }, { once: true });
+            }
+            await lectureAudio.play();
+            this.mediaSession(item);
+        } catch {
+            this.error = 'تعذّر تشغيل هذه المادة الآن';
+        } finally {
+            this.loading = false;
+        }
+    },
+    resume() {
+        if (this.last) this.play(this.last, Math.max(this.last.t, this.posOf(this.last.id)));
+    },
+    toggle() {
+        if (!this.current) return;
+        if (lectureAudio.paused) lectureAudio.play().catch(() => {});
+        else lectureAudio.pause();
+    },
+    skip(sec) {
+        if (!this.current) return;
+        lectureAudio.currentTime = Math.max(0, Math.min((lectureAudio.duration || 0) - 1, lectureAudio.currentTime + sec));
+    },
+    seek(v) {
+        lectureAudio.currentTime = Number(v);
+    },
+    cycleRate() {
+        const rates = [1, 1.25, 1.5, 0.75];
+        this.rate = rates[(rates.indexOf(this.rate) + 1) % rates.length];
+        lectureAudio.playbackRate = this.rate;
+        store.set('lecture.rate', this.rate);
+    },
+    savePos(at = null) {
+        if (!this.current) return;
+        const t = Math.floor(at ?? lectureAudio.currentTime ?? 0);
+        this._saveAt = t;
+        store.set(`lecture.pos.${this.current.id}`, t);
+        post(`/audio/${this.current.id}/progress`, { t }).catch(() => {});
+    },
+    mediaSession(item) {
+        if (!('mediaSession' in navigator)) return;
+        navigator.mediaSession.metadata = new MediaMetadata({ title: item.title, artist: item.speaker, album: 'الصوتيات' });
+        navigator.mediaSession.setActionHandler('seekbackward', () => this.skip(-15));
+        navigator.mediaSession.setActionHandler('seekforward', () => this.skip(30));
+    },
+    clock(sec) {
+        sec = Math.floor(sec || 0);
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        const two = (n) => String(n).padStart(2, '0');
+        return ar(h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`);
+    },
+    ar,
+}));
+
 /* ---------------- daily ayah: simple play button ---------------- */
 
 Alpine.data('ayahAudio', (urls) => ({
@@ -863,6 +1035,8 @@ Alpine.data('hifzSession', (cfg) => ({
     memorized: new Set(cfg.memorized),
     reciter: store.get('reciter', cfg.reciter),
     target: cfg.target,
+    remaining: cfg.remaining,
+    whole: cfg.whole,
     ayahs: [],
     loading: true,
     index: cfg.from, // current ayah number
@@ -986,6 +1160,19 @@ Alpine.data('hifzSession', (cfg) => ({
         this.fade = 0;
         this.revealed = 0;
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    /** Carry on through the rest of the surah in this session. */
+    wholeSurah() {
+        this.whole = true;
+        this.target = this.learnedToday.length + this.ayahsLeft();
+        this.done = false;
+    },
+    ayahsLeft() {
+        return this.total - this.index + (this.learnedToday.includes(this.index) ? 0 : 1);
+    },
+    finishSurah() {
+        this.wholeSurah();
+        if (this.index < this.total) this.nextAyah();
     },
     keepGoing() {
         this.target += cfg.target;

@@ -22,6 +22,7 @@ class User extends Authenticatable
     public const PREF_DEFAULTS = [
         'reciter' => 'ar.husary',
         'hifz_daily_target' => 3,
+        'hifz_whole' => false,
         'last_read' => null,
         'location_lat' => null,
         'location_lng' => null,
@@ -78,6 +79,11 @@ class User extends Authenticatable
     {
         $this->prefs = array_merge($this->prefs ?? [], $values);
         $this->save();
+    }
+
+    public function quranBookmarks(): HasMany
+    {
+        return $this->hasMany(QuranBookmark::class)->latest('updated_at');
     }
 
     public function memorized(): HasMany

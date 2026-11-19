@@ -30,6 +30,12 @@
 </div>
 
 <section class="card mt-5 max-w-xl px-5 py-4">
+    <h2 class="text-lg font-semibold">الصوتيات (من موقع مداد)</h2>
+    <p class="mt-2 text-muted">المحاضرات والخطب: {{ \App\Models\AudioItem::query()->count() }} مادة. تتحدّث تلقائياً كل ليلة، والقراءة الكاملة كل جمعة.</p>
+    <form method="POST" action="{{ route('admin.audio.sync') }}" class="mt-3">@csrf <button class="btn btn-soft">تحديث الصوتيات الآن</button></form>
+</section>
+
+<section class="card mt-5 max-w-xl px-5 py-4">
     <h2 class="text-lg font-semibold">بوت تيلغرام للكتب</h2>
     @if (! $telegram)
         <p class="mt-2 text-muted">أضف <code dir="ltr">TELEGRAM_BOT_TOKEN</code> في متغيرات البيئة على Laravel Cloud ثم انشر التطبيق.</p>

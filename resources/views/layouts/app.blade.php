@@ -5,7 +5,7 @@
         ['quran.index', 'القرآن', 'book', 'quran.*|listen|ayah.*'],
         ['hifz.index', 'الحفظ', 'sprout', 'hifz.*'],
         ['adhkar.index', 'الأذكار', 'beads', 'adhkar.*|tasbih'],
-        ['more', 'المزيد', 'grid', 'more|library.*|prayer|hadith.*|settings|install'],
+        ['more', 'المزيد', 'grid', 'more|library.*|prayer|hadith.*|settings|install|audio'],
     ];
 @endphp
 <!DOCTYPE html>

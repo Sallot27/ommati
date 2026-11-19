@@ -141,7 +141,7 @@
     <nav aria-label="أقسام أخرى">
         <h2 class="section-title mb-2">المزيد لكِ</h2>
         <div class="grid grid-cols-4 gap-2 text-center text-[0.9rem]">
-            @foreach ([[route('khatma'), 'book', 'الختمة'], [route('duas'), 'heart', 'أدعية القرآن'], [route('days'), 'star', 'الأيام الفاضلة'], [route('names'), 'sun', 'الأسماء الحسنى'], [route('tasbih'), 'beads', 'السبحة'], [route('listen'), 'headphones', 'التلاوات'], [route('prayer'), 'compass', 'القبلة'], [route('library.index'), 'library', 'المكتبة']] as [$href, $icon, $label])
+            @foreach ([[route('khatma'), 'book', 'الختمة'], [route('duas'), 'heart', 'أدعية القرآن'], [route('days'), 'star', 'الأيام الفاضلة'], [route('names'), 'sun', 'الأسماء الحسنى'], [route('audio'), 'mic', 'الصوتيات'], [route('listen'), 'headphones', 'التلاوات'], [route('prayer'), 'compass', 'القبلة'], [route('library.index'), 'library', 'المكتبة']] as [$href, $icon, $label])
                 <a href="{{ $href }}" class="flex flex-col items-center gap-1.5 rounded-2xl py-3 leading-tight hover:bg-surface-2">
                     <span class="grid size-14 place-items-center rounded-2xl bg-teal-soft text-teal"><x-icon :name="$icon" :size="26" /></span>
                     {{ $label }}

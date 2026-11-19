@@ -3,19 +3,23 @@
 @section('back', route('hifz.index'))
 
 @section('content')
-<div x-data="hifzSession(@js(['surah' => $surah['n'], 'name' => $surah['name'], 'count' => $surah['count'], 'from' => $from, 'memorized' => $memorized, 'target' => $target, 'reciter' => $reciter]))" x-cloak>
+<div x-data="hifzSession(@js(['surah' => $surah['n'], 'name' => $surah['name'], 'count' => $surah['count'], 'from' => $from, 'memorized' => $memorized, 'target' => $target, 'remaining' => $remaining, 'whole' => $whole, 'reciter' => $reciter]))" x-cloak>
     <p x-show="loading" class="py-10 text-center text-muted">جاري التحميل…</p>
 
     <template x-if="!loading && !done">
         <div>
             <div class="flex items-center justify-between">
                 <p class="text-muted">الآية <span x-text="ar(index)"></span> من <span x-text="ar(total)"></span></p>
-                <div class="flex gap-1" aria-label="ورد اليوم">
+                <div x-show="target <= 12" class="flex gap-1" aria-label="ورد اليوم">
                     <template x-for="n in target" :key="n">
                         <span class="size-2.5 rounded-full" :class="n <= learnedToday.length ? 'bg-teal' : 'bg-line'"></span>
                     </template>
                 </div>
+                <p x-show="target > 12" class="text-sm text-muted">حفظتِ <span x-text="ar(learnedToday.length)"></span> من <span x-text="ar(target)"></span></p>
             </div>
+            <button x-show="!whole && remaining > target" @click="wholeSurah()" type="button" class="btn btn-soft mt-2 min-h-9 w-full text-sm">
+                احفظي السورة كاملة (<span x-text="ar(remaining)"></span> آية)
+            </button>
 
             <ol class="mt-3 grid grid-cols-3 gap-1 text-center text-sm">
                 <li class="rounded-full py-1" :class="step === 'listen' ? 'bg-lapis-ink text-white dark:text-[#0f1823]' : 'bg-surface-2 text-muted'">١. استمعي</li>
@@ -108,6 +112,7 @@
             <p class="mt-2 opacity-90">سنذكّرك بمراجعتها غداً بإذن الله.</p>
             <div class="mt-5 grid gap-2">
                 <button x-show="index < total" @click="keepGoing()" class="btn bg-white/20">أريد أن أحفظ المزيد</button>
+                <button x-show="index < total" @click="finishSurah()" class="btn bg-white/20">أكملي السورة حتى آخرها</button>
                 <a href="{{ route('hifz.index') }}" class="btn bg-white/20">العودة</a>
             </div>
         </section>
