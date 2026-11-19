@@ -127,6 +127,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/telegram/revoke', [Admin\SettingsController::class, 'telegramRevoke'])->name('telegram.revoke');
         Route::post('/push/test', [Admin\SettingsController::class, 'pushTest'])->name('push.test');
         Route::post('/audio/sync', [Admin\SettingsController::class, 'audioSync'])->name('audio.sync');
+        Route::post('/audio/check', [Admin\SettingsController::class, 'audioCheck'])->name('audio.check');
     });
 });
 

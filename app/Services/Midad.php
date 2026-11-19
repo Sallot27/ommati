@@ -18,13 +18,56 @@ use Throwable;
  */
 class Midad
 {
+    private const HEADERS = [
+        'User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language' => 'ar,en;q=0.8',
+    ];
+
+    private function request(string $url)
+    {
+        return Http::timeout(20)->withHeaders(self::HEADERS)->retry(2, 800, throw: false)->get($url);
+    }
+
+    /** What midad.com returns to this server for one list page (for the admin check). */
+    public function check(): array
+    {
+        $url = config('audio.base').'/lessons/scholar/'.config('audio.scholars.ibnbaz.midad').'?page=1';
+        try {
+            $res = $this->request($url);
+        } catch (Throwable $e) {
+            return ['url' => $url, 'error' => $e->getMessage()];
+        }
+        $body = $res->body();
+        preg_match('~<title[^>]*>(.*?)</title>~si', $body, $t);
+        preg_match_all('~<script[^>]+src="([^"]+)"~i', $body, $scripts);
+        preg_match_all('~https?://[^\s"\'<>]*(?:api|graphql|ajax|json)[^\s"\'<>]*~i', $body, $apis);
+        $snippets = [];
+        $offset = 0;
+        while (count($snippets) < 3 && ($pos = mb_stripos($body, 'lesson', $offset)) !== false) {
+            $snippets[] = mb_substr($body, max(0, $pos - 120), 280);
+            $offset = $pos + 200;
+        }
+
+        return [
+            'url' => $url,
+            'status' => $res->status(),
+            'bytes' => strlen($body),
+            'title' => trim(html_entity_decode($t[1] ?? '')),
+            'lesson_links' => preg_match_all('~/lesson/\d+~', $body),
+            'parsed' => count(self::parseList($body)),
+            'first' => array_slice(array_column(self::parseList($body), 'title'), 0, 3),
+            'scripts' => array_slice(array_unique($scripts[1]), 0, 8),
+            'api_urls' => array_slice(array_unique($apis[0]), 0, 8),
+            'snippets' => $snippets,
+            'head' => mb_substr($body, 0, 600),
+        ];
+    }
+
     private function get(string $url): ?string
     {
         try {
-            $res = Http::timeout(20)
-                ->withHeaders(['User-Agent' => 'OmmatiApp/1.0 (+'.config('app.url').')', 'Accept-Language' => 'ar'])
-                ->retry(2, 800, throw: false)
-                ->get($url);
+            $res = $this->request($url);
 
             return $res->successful() ? $res->body() : null;
         } catch (Throwable $e) {

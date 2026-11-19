@@ -32,7 +32,14 @@
 <section class="card mt-5 max-w-xl px-5 py-4">
     <h2 class="text-lg font-semibold">الصوتيات (من موقع مداد)</h2>
     <p class="mt-2 text-muted">المحاضرات والخطب: {{ \App\Models\AudioItem::query()->count() }} مادة. تتحدّث تلقائياً كل ليلة، والقراءة الكاملة كل جمعة.</p>
-    <form method="POST" action="{{ route('admin.audio.sync') }}" class="mt-3">@csrf <button class="btn btn-soft">تحديث الصوتيات الآن</button></form>
+    <div class="mt-3 flex flex-wrap gap-2">
+        <form method="POST" action="{{ route('admin.audio.sync') }}">@csrf <button class="btn btn-soft">تحديث الصوتيات الآن</button></form>
+        <form method="POST" action="{{ route('admin.audio.check') }}">@csrf <button class="btn btn-soft">فحص الاتصال بمداد</button></form>
+    </div>
+    @if ($check = session('audio_check'))
+        <p class="mt-3 text-sm text-muted">انسخ هذا وأرسله لي:</p>
+        <pre dir="ltr" class="mt-1 max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-surface-2 p-3 text-xs">{{ json_encode($check, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+    @endif
 </section>
 
 <section class="card mt-5 max-w-xl px-5 py-4">

@@ -100,4 +100,10 @@ class SettingsController extends Controller
             ? 'تعذّر الوصول إلى موقع مداد الآن. حاول لاحقاً.'
             : "تم تحديث الصوتيات: أُضيف {$s['added']} وتحدّث {$s['updated']} (قُرئت {$s['pages']} صفحة).");
     }
+
+    /** Show what midad.com returns to this server, to diagnose an empty audio list. */
+    public function audioCheck(\App\Services\Midad $midad)
+    {
+        return back()->with('audio_check', $midad->check());
+    }
 }
