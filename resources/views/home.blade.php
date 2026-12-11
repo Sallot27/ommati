@@ -17,13 +17,21 @@
     <header class="flex items-start gap-3">
         <div class="min-w-0 flex-1">
             <p class="font-display text-[1.3rem] font-semibold leading-snug text-gold-text">{{ now()->locale('ar')->translatedFormat('l') }} {{ $hijri }}</p>
-            <h1 class="mt-0.5 text-[2.25rem] leading-tight lg:text-[2.6rem]">{{ $greeting }} يا {{ $user->name }}</h1>
+            <h1 class="mt-0.5 text-[2.25rem] leading-tight lg:text-[2.6rem]">{{ $greeting }}@unless ($user->is_admin) يا {{ $user->name }}@endunless</h1>
             @if (session('status'))<p class="mt-1 text-accent-text" role="status">{{ session('status') }}</p>@endif
         </div>
         <a href="{{ route('settings') }}" class="press grid size-12 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 lg:hidden" aria-label="الإعدادات">
             <x-icon name="sliders" />
         </a>
     </header>
+
+    @if ($user->is_admin)
+        {{-- Signed in with the admin account (from the control panel), not as a reader --}}
+        <div class="card flex flex-wrap items-center gap-3 px-4 py-3" role="note">
+            <p class="min-w-0 flex-1 text-[0.95rem] text-muted">أنت داخل بحساب لوحة التحكم. لتجربة التطبيق مثل عمتك سجّل الخروج وادخل باسم.</p>
+            <form method="POST" action="{{ route('bye') }}">@csrf<button class="btn btn-outline min-h-11 text-sm">تسجيل الخروج</button></form>
+        </div>
+    @endif
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 [&>*]:min-w-0">
         {{-- Primary column (right in RTL) --}}

@@ -62,6 +62,12 @@ class RedesignTest extends TestCase
         $this->actingAs($user)->get('/settings')->assertOk()->assertSee('/widget/'.$token);
     }
 
+    public function test_admin_account_is_not_greeted_by_name(): void
+    {
+        $admin = User::factory()->create(['name' => 'ادمن', 'is_admin' => true]);
+        $this->actingAs($admin)->get('/')->assertOk()->assertDontSee('يا ادمن')->assertSee('أنت داخل بحساب لوحة التحكم');
+    }
+
     public function test_arabic_number_agreement(): void
     {
         $this->assertSame('آية واحدة', Quran::countAyat(1));
