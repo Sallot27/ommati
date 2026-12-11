@@ -40,6 +40,11 @@ class HomeController extends Controller
             'nameOfDay' => now()->dayOfYear % 2 ? $treasury->nameOfDay() : null,
             'quote' => now()->dayOfYear % 2 ? null : $treasury->quoteOfDay(),
             'quoteImams' => $treasury->quotesData()['imams'],
+            'memorized' => $user->memorized()->count(),
+            'due' => $user->memorized()->whereDate('next_review_on', '<=', now()->toDateString())->count(),
+            'bookmarks' => $user->quranBookmarks()->count(),
+            'mushafPage' => (int) $user->pref('mushaf_page'),
+            'hasKhatma' => (bool) app(\App\Services\Khatma::class)->plan($user),
         ]);
     }
 }

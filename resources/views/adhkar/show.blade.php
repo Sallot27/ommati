@@ -23,7 +23,7 @@
     </div>
 
     @foreach ($category['items'] as $n => $z)
-        <article x-show="i === {{ $n }}" @if ($n) x-cloak @endif class="card px-5 pb-5 pt-6" aria-live="polite">
+        <article x-show="i === {{ $n }}" x-transition:enter="dhikr-enter" x-transition:enter-start="dhikr-from" @if ($n) x-cloak @endif class="card px-5 pb-5 pt-6" aria-live="polite">
             <p class="naskh whitespace-pre-line text-center text-[1.3rem]">{{ $z['text'] }}</p>
             @if ($z['fadl'] || $z['ref'])
                 <div class="mt-4 border-t border-line pt-3">

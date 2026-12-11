@@ -26,7 +26,7 @@
                 <p x-show="loading && !pg.lines.length" class="py-32 text-center text-muted">جاري تحميل صفحة المصحف…</p>
                 <p x-show="error" x-cloak x-text="error" class="rounded-xl bg-saffron-soft px-4 py-3 text-center"></p>
 
-                <div class="mushaf-lines" :class="{ 'opacity-40': loading, 'mushaf-opening': pg.n <= 2 }" dir="rtl">
+                <div class="mushaf-lines" :class="{ 'opacity-40': loading && !turning, 'mushaf-opening': pg.n <= 2 }" dir="rtl">
                     <template x-for="(line, i) in pg.lines" :key="pg.n + '-' + i">
                         <div class="mushaf-row">
                             <div class="mushaf-line" :data-line="lineKind(line)">

@@ -400,3 +400,61 @@ button.margin-check:active, .ruled-line:active .margin-check { transform: scale(
 .mushaf-spread .mushaf-frame { border-radius: 0; }
 .mushaf-spread > .mushaf-page:first-child .mushaf-frame { border-start-start-radius: 1rem; border-end-start-radius: 1rem; }
 .mushaf-spread > .mushaf-page:last-child .mushaf-frame { border-start-end-radius: 1rem; border-end-end-radius: 1rem; }
+
+/* ---------------- Home: library shelves ---------------- */
+.sp-green { --bk: #185d45; --fg: #fffdf8; } .sp-deep { --bk: #0f4532; --fg: #fffdf8; } .sp-sage { --bk: #489878; --fg: #fffdf8; }
+.sp-gold { --bk: #ab7d2b; --fg: #fffdf8; } .sp-brown { --bk: #6c4800; --fg: #fffdf8; } .sp-ink { --bk: #574e40; --fg: #fffdf8; }
+.sp-sand { --bk: #e5ddd0; --fg: #291f17; --edge: #cfc6b8; } .sp-stone { --bk: #cfc6b8; --fg: #291f17; --edge: #b0a696; } .sp-cream { --bk: #f4eee3; --fg: #291f17; --edge: #cfc6b8; }
+.dark .sp-green { --bk: #267a5b; } .dark .sp-deep { --bk: #185d45; } .dark .sp-sage { --bk: #3f8467; }
+.dark .sp-gold { --bk: #9a7028; } .dark .sp-brown { --bk: #6c4800; } .dark .sp-ink { --bk: #41392d; }
+.dark .sp-sand { --bk: #b0a696; --edge: #8f8573; } .dark .sp-stone { --bk: #8f8573; --fg: #17130e; --edge: #726757; } .dark .sp-cream { --bk: #cfc6b8; --edge: #b0a696; }
+
+.shelf-books { display: flex; align-items: flex-end; gap: 6px; padding: 14px 10px 0; min-height: 190px; }
+.book {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: var(--w); height: var(--h); flex-shrink: 0;
+    background: var(--bk); color: var(--fg);
+    border-radius: 6px 6px 3px 3px;
+    box-shadow: inset 0 0 0 1px var(--edge, transparent), inset -3px 0 0 rgb(0 0 0 / 0.07);
+    transform-origin: 50% 100%;
+    transition: transform 200ms var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+    animation: book-in 380ms var(--ease-out) both;
+    animation-delay: calc(var(--s, 0) * 70ms + var(--i, 0) * 35ms);
+}
+/* Two thin bands, like a bound spine */
+.book::before, .book::after { content: ''; position: absolute; inset-inline: 8px; height: 2px; background: currentColor; opacity: 0.35; }
+.book::before { top: 12px; } .book::after { bottom: 16px; }
+.book-title { writing-mode: vertical-rl; font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; line-height: 1; white-space: nowrap; }
+.book-sub { position: absolute; top: 20px; inset-inline: 2px; text-align: center; font-size: 0.72rem; font-weight: 600; line-height: 1.2; }
+.book-sub + .book-title { margin-top: 16px; }
+.book-done { position: absolute; bottom: 24px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: var(--fg); color: var(--bk); }
+.book:has(.book-done) .book-title { margin-bottom: 26px; }
+.book-ribbon { position: absolute; top: -10px; inset-inline-start: 8px; width: 14px; height: 36px; background: var(--gold); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); transform-origin: 50% 0; animation: ribbon-sway 900ms var(--ease-in-out) 500ms both; }
+.shelf-board { height: 14px; border-radius: 3px; background: #e5ddd0; box-shadow: inset 0 -4px 0 #b0a696; }
+.dark .shelf-board { background: #38322a; box-shadow: inset 0 -4px 0 #574e40; }
+
+/* A book lifts when the pointer rests on it, and slides up off the shelf when chosen. */
+@media (hover: hover) and (pointer: fine) { .book:hover { transform: translateY(-6px); } }
+.book:active { transform: translateY(-4px) scale(0.98); transition-duration: 100ms; }
+.book.is-pulled { transform: translateY(-16px) rotate(-2deg); transition-duration: 160ms; }
+.book:focus-visible { outline-offset: 3px; }
+@keyframes book-in { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes ribbon-sway { 0% { transform: rotate(0); } 35% { transform: rotate(6deg); } 70% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .book { animation: fade-in 200ms ease both !important; }
+    .book:hover, .book:active, .book.is-pulled { transform: none !important; }
+    .book-ribbon { animation: none !important; }
+}
+
+/* Mushaf page turn: copies of the pages sit on top while they turn, then go away */
+.turn-layer { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+.turn-sheet { position: fixed; backface-visibility: hidden; will-change: transform; background: var(--bg); }
+.turn-sheet > .mushaf-page { width: 100%; height: 100%; }
+.turn-shade { position: absolute; inset: 0; background: #000; opacity: 0; border-radius: 0.9rem; pointer-events: none; }
+
+/* Adhkar: the next dhikr slides in from the reading direction */
+.dhikr-enter { transition: transform 240ms var(--ease-out), opacity 200ms var(--ease-out); }
+.dhikr-from { transform: translateX(-14px); opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .dhikr-from { transform: none; } }

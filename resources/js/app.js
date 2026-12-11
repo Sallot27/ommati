@@ -77,6 +77,18 @@ function applyPrefs() {
 applyPrefs();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyPrefs);
 
+/* Home shelves: the chosen book slides up off the shelf, then the page opens. */
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.addEventListener('click', (e) => {
+    const book = e.target.closest?.('a.book');
+    if (!book || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || reducedMotion()) return;
+    e.preventDefault();
+    book.classList.add('is-pulled');
+    setTimeout(() => { location.href = book.href; }, 150);
+});
+// Coming back with the browser's back button shows the page from cache: put the book back.
+window.addEventListener('pageshow', () => document.querySelectorAll('.book.is-pulled').forEach((b) => b.classList.remove('is-pulled')));
+
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
@@ -692,6 +704,7 @@ Alpine.data('mushaf', (cfg) => ({
     lines: [],
     font: 1,
     left: null, // the facing page on wide screens: { n, lines, font }
+    turning: false,
     spread: false,
     zoom: store.get('mushafZoom', false), // fill the width instead of fitting the whole page on screen
     loading: true,
@@ -731,8 +744,9 @@ Alpine.data('mushaf', (cfg) => ({
         window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => this.fit(), 120); });
         window.addEventListener('keydown', (e) => {
             if (this.sheet) return;
-            if (e.key === 'ArrowLeft') this.next();
-            if (e.key === 'ArrowRight') this.prev();
+            // Keyboard turns are repeated quickly: no page-turn animation for them.
+            if (e.key === 'ArrowLeft') this.next(false);
+            if (e.key === 'ArrowRight') this.prev(false);
         });
         let x0 = null, y0 = null;
         const el = this.$refs.page;
@@ -771,25 +785,30 @@ Alpine.data('mushaf', (cfg) => ({
         return { data, tjReady };
     },
 
-    async load(n) {
+    async load(n, turn = null) {
         n = Math.min(604, Math.max(1, n));
         // Two facing pages: the odd page on the right, the even page on its left.
         if (this.spread && n % 2 === 0) n -= 1;
         const seq = ++this._seq;
         this.loading = true;
+        this.turning = !!turn; // a page about to turn is not dimmed while the next one loads
         this.error = '';
         try {
             const pair = this.spread && n < 604;
             const [a, b] = await Promise.all([this.preparePage(n), pair ? this.preparePage(n + 1) : null]);
             if (seq !== this._seq) return;
             this.tajweedReady = a.tjReady && (!b || b.tjReady);
+            // Cover the old page(s) with copies before the new ones render, so nothing flashes.
+            const turnAnim = turn && n !== this.page ? this.beginTurn(this.snapPages(), turn) : null;
             this.page = n;
             this.font = a.data.font;
             this.lines = a.data.lines;
             this.left = b ? { n: n + 1, lines: b.data.lines, font: b.data.font } : null;
             this.loading = false;
+            this.turning = false;
             await this.$nextTick();
             this.fit();
+            turnAnim?.(this.snapPages());
             history.replaceState(null, '', `/mushaf/${n}`);
             clearTimeout(this._saveTimer);
             this._saveTimer = setTimeout(() => post(cfg.saveUrl, { page: this.page }).catch(() => {}), 800);
@@ -901,8 +920,81 @@ Alpine.data('mushaf', (cfg) => ({
     },
     isAyah(w) { return !!w.k && w.t !== 'q'; },
 
-    next() { const step = this.spread ? 2 : 1; if (this.page + step <= 604) this.load(this.page + step); },
-    prev() { const step = this.spread ? 2 : 1; if (this.page > 1) this.load(Math.max(1, this.page - step)); },
+    next(animate = true) { const step = this.spread ? 2 : 1; if (this.page + step <= 604) this.load(this.page + step, animate ? 'next' : null); },
+    prev(animate = true) { const step = this.spread ? 2 : 1; if (this.page > 1) this.load(Math.max(1, this.page - step), animate ? 'prev' : null); },
+
+    /* ---- Page turn: a copy of the old page(s) on top, turned around the spine like paper ---- */
+    snapPages() {
+        return [...this.$root.querySelectorAll('.mushaf-page')].map((el) => {
+            const copy = el.cloneNode(true);
+            copy.querySelectorAll('.opacity-40').forEach((x) => x.classList.remove('opacity-40'));
+            return { el: copy, rect: el.getBoundingClientRect() };
+        });
+    },
+    /** Put copies of the old page(s) on top; returns play(after) that turns them once the new page is drawn. */
+    beginTurn(before, dir) {
+        if (!before.length) return null;
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const layer = document.createElement('div');
+        layer.setAttribute('x-ignore', '');
+        layer.setAttribute('aria-hidden', 'true');
+        layer.className = 'turn-layer';
+        document.body.appendChild(layer);
+        // A sheet at a page's place, turning around the given edge ('right' or 'left').
+        const sheet = (snap, origin) => {
+            const w = document.createElement('div');
+            w.className = 'turn-sheet';
+            Object.assign(w.style, { left: `${snap.rect.left}px`, top: `${snap.rect.top}px`, width: `${snap.rect.width}px`, height: `${snap.rect.height}px`, transformOrigin: `${origin} center` });
+            snap.el.style.margin = '0';
+            snap.el.style.maxWidth = 'none';
+            w.appendChild(snap.el);
+            const shade = document.createElement('div');
+            shade.className = 'turn-shade';
+            w.appendChild(shade);
+            layer.appendChild(w);
+            return { w, shade };
+        };
+        const D = 520;
+        const ease = 'cubic-bezier(0.45, 0.05, 0.25, 1)';
+        const done = () => layer.remove();
+        // rotateY(+a) around the right edge lifts the left edge towards the reader; around the left edge it is rotateY(-a).
+        const lift = (s, from, to, delay, dur) => {
+            s.w.animate([{ transform: `perspective(1800px) rotateY(${from}deg)` }, { transform: `perspective(1800px) rotateY(${to}deg)` }], { duration: dur, delay, easing: ease, fill: 'both' });
+            const sh = Math.abs(to) > Math.abs(from) ? [0, 0.22] : [0.22, 0];
+            s.shade.animate([{ opacity: sh[0] }, { opacity: sh[1] }], { duration: dur, delay, easing: ease, fill: 'both' });
+        };
+        const spread = this.spread && before.length > 1;
+        if (reduce) {
+            // No movement: the old page simply fades away.
+            const all = before.map((b) => sheet(b, 'center'));
+            return () => {
+                Promise.all(all.map((x) => x.w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease', fill: 'both' }).finished)).then(done, done);
+            };
+        }
+        let moving;
+        if (!spread) {
+            moving = dir === 'next' ? sheet(before[0], 'right') : (sheet(before[0], 'center'), null);
+        } else if (dir === 'next') {
+            sheet(before[0], 'center');            // old right page stays until the new one lands on it
+            moving = sheet(before[1], 'right');    // old left page lifts over the spine
+        } else {
+            sheet(before[1], 'center');
+            moving = sheet(before[0], 'left');
+        }
+        return (after) => {
+            if (!spread) {
+                if (dir === 'next') lift(moving, 0, 92, 0, D);
+                else if (after[0]) lift(sheet(after[0], 'right'), 92, 0, 0, D);
+            } else if (dir === 'next') {
+                lift(moving, 0, 90, 0, D / 2);
+                if (after[0]) lift(sheet(after[0], 'left'), -90, 0, D / 2, D / 2);
+            } else {
+                lift(moving, 0, -90, 0, D / 2);
+                if (after[1]) lift(sheet(after[1], 'right'), 90, 0, D / 2, D / 2);
+            }
+            setTimeout(done, D + 60);
+        };
+    },
     goPage(n) { this.sheet = null; this.load(n); },
     goJump() {
         const n = parseInt(String(this.jump).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10);
