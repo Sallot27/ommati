@@ -78,7 +78,7 @@ class TreasuryTest extends TestCase
         $user = auth()->user()->fresh();
         $this->assertSame(21, $user->pref('khatma')['page']);
         $this->assertTrue($user->today()->khatma_read);
-        $this->get('/')->assertSee('ورد الختمة');
+        $this->get('/')->assertSee('ورد القرآن');
 
         $k = app(Khatma::class);
         $user->setPrefs(['khatma' => ['days' => 30, 'page' => 600, 'started' => now()->toDateString(), 'completed' => 0]]);

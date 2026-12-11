@@ -15,7 +15,7 @@
         @foreach ($plans as $days => $label)
             <button name="days" value="{{ $days }}" class="card px-4 py-4 text-start hover:border-teal hover:bg-teal-soft">
                 <span class="block text-xl font-semibold">{{ $label }}</span>
-                <span class="text-muted">{{ $D((int) ceil(604 / $days)) }} صفحة يومياً</span>
+                <span class="text-muted">{{ \App\Services\Quran::countPages((int) ceil(604 / $days)) }} يومياً</span>
             </button>
         @endforeach
     </form>

@@ -5,9 +5,9 @@
 @section('content')
 @php $D = fn ($x) => \App\Services\Quran::digits($x); @endphp
 <div class="space-y-5">
-    <section class="khatam-band rounded-2xl px-5 py-8 text-center text-white">
-        <p class="quran text-[2.8rem] leading-tight text-white">{{ $n['name'] }}</p>
-        <p class="mt-1 text-white/75">{{ $D($i + 1) }} من {{ $D($count) }}</p>
+    <section class="khatam-band rounded-2xl px-5 py-8 text-center text-on-accent">
+        <p class="quran text-[2.8rem] leading-tight text-on-accent">{{ $n['name'] }}</p>
+        <p class="mt-1 text-on-accent/75">{{ $D($i + 1) }} من {{ $D($count) }}</p>
     </section>
 
     @if (! $fromQuran)

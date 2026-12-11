@@ -31,8 +31,8 @@
     </div>
 
     {{-- Reading controls --}}
-    <div x-show="!loading && !error" x-cloak class="fixed inset-x-0 z-30 px-3" style="bottom: calc(5.4rem + env(safe-area-inset-bottom))">
-        <div class="mx-auto flex max-w-2xl items-center gap-1.5 rounded-2xl border border-line bg-surface px-2 py-2 shadow-lg shadow-black/10">
+    <div x-show="!loading && !error" x-cloak class="fixed inset-x-0 z-30 px-3 lg:ps-[calc(248px+0.75rem)] lg:!bottom-6" style="bottom: calc(5.4rem + env(safe-area-inset-bottom))">
+        <div class="mx-auto flex max-w-2xl items-center gap-1.5 rounded-2xl border border-line bg-surface px-2 py-2 float">
             {{-- RTL: previous page on the right, next page on the left --}}
             <button @click="prev()" :disabled="page <= 1" class="flex h-12 items-center gap-1 rounded-xl bg-surface-2 px-3 disabled:opacity-40" aria-label="الصفحة السابقة">
                 <x-icon name="back" :size="20" /> <span class="text-sm">السابقة</span>
@@ -44,7 +44,7 @@
             <button @click="sheet = true" class="grid size-12 place-items-center rounded-xl" :class="isBookmarked() ? 'bg-saffron-soft text-saffron' : 'bg-surface-2'" aria-label="العلامات">
                 <x-icon name="star" />
             </button>
-            <button @click="next()" :disabled="page >= pages" class="flex h-12 items-center gap-1 rounded-xl bg-lapis-ink px-3 text-white disabled:opacity-40 dark:text-[#0f1823]" aria-label="الصفحة التالية">
+            <button @click="next()" :disabled="page >= pages" class="flex h-12 items-center gap-1 rounded-xl bg-lapis-ink px-3 text-on-accent disabled:opacity-40" aria-label="الصفحة التالية">
                 <span class="text-sm">التالية</span> <x-icon name="forward" :size="20" />
             </button>
         </div>

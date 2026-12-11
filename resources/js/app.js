@@ -34,6 +34,9 @@ const store = {
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const ar = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
+/** Arabic number agreement: [one, two, few (3–10), many (11+)] — e.g. آية واحدة، آيتان، ٣ آيات، ١١ آية. */
+export const countOf = (n, forms) => (n === 1 ? forms[0] : n === 2 ? forms[1] : `${ar(n)} ${n % 100 >= 3 && n % 100 <= 10 ? forms[2] : forms[3]}`);
+const countAyat = (n) => countOf(n, ['آية واحدة', 'آيتان', 'آيات', 'آية']);
 
 const vibrate = (ms = 15) => {
     if (store.get('vibrate', true) && navigator.vibrate) navigator.vibrate(ms);
@@ -94,6 +97,33 @@ document.addEventListener('alpine:init', () => {
         },
     });
 });
+
+/* ---------------- Quran index: choose the mushaf pages or the whole surah ---------------- */
+
+Alpine.data('quranIndex', () => ({
+    q: '',
+    sheet: null,
+    remember: true,
+    mode: store.get('quranMode', null), // 'mushaf' | 'surah' once she ticks «تذكّري اختياري»
+    match(name, n) {
+        const q = this.q.replace('سورة', '').trim().replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+        return !q || name.includes(q) || String(n) === q;
+    },
+    open(s) {
+        if (this.mode === 'mushaf') { location.href = `/mushaf?s=${s.n}&a=1`; return; }
+        if (this.mode === 'surah') { location.href = `/quran/${s.n}`; return; }
+        this.sheet = s;
+    },
+    choose(mode) {
+        if (this.remember) { this.mode = mode; store.set('quranMode', mode); }
+    },
+    forget() {
+        this.mode = null;
+        store.set('quranMode', null);
+    },
+    close() { this.sheet = null; },
+    ar,
+}));
 
 /* ---------------- prayer times (home + prayer page) ---------------- */
 
@@ -171,11 +201,15 @@ Alpine.data('prayerTimes', (defaults) => ({
         if (mins !== undefined) {
             const h = Math.floor(mins / 60);
             const m = mins % 60;
-            this.countdown = h ? `بعد ${ar(h)} س و${ar(m)} د` : `بعد ${ar(m)} دقيقة`;
+            this.countdown = h ? `بعد ${ar(h)} س و${ar(m)} د` : `بعد ${countOf(m, ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة'])}`;
         }
     },
     isNext(key) {
         return this.next?.key === key && !this.next?.tomorrow;
+    },
+    isPast(key) {
+        if (!this.today) return false;
+        return toMinutes(this.today.timings[key]) <= this.nowIn(this.today.timezone);
     },
     fmt: to12h,
     async setPlace(name, lat, lng) {
@@ -266,34 +300,76 @@ Alpine.data('qibla', (defaults) => ({
 
 /* ---------------- adhkar counter ---------------- */
 
+const todayKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+
+/* One dhikr at a time with a big counter. The counts are kept for the day on this device,
+   so a phone call or reopening the app never sends her back to zero. */
 Alpine.data('adhkar', (slug, items) => ({
+    key: `adhkar:${slug}:${todayKey()}`,
     items: items.map((it) => ({ ...it, left: it.count })),
+    i: 0,
+    history: [], // indexes of taps, for «تراجعي»
     finished: false,
+    bump: false,
+    init() {
+        const saved = store.get(this.key);
+        if (saved && Array.isArray(saved.left) && saved.left.length === this.items.length) {
+            saved.left.forEach((n, j) => { this.items[j].left = Math.max(0, Math.min(this.items[j].count, n)); });
+            this.i = Math.min(saved.i || 0, this.items.length - 1);
+            this.finished = !!saved.finished;
+        }
+    },
+    save() {
+        store.set(this.key, { left: this.items.map((x) => x.left), i: this.i, finished: this.finished });
+    },
     get doneCount() {
-        return this.items.filter((i) => i.left === 0).length;
+        return this.items.filter((x) => x.left === 0).length;
     },
     get progress() {
         return this.items.length ? this.doneCount / this.items.length : 0;
     },
-    tap(i) {
-        const it = this.items[i];
+    get cur() { return this.items[this.i]; },
+    tap(j = this.i) {
+        const it = this.items[j];
         if (it.left === 0) return;
         it.left--;
+        this.history.push(j);
+        this.bump = true;
+        setTimeout(() => { this.bump = false; }, 120);
         vibrate(it.left === 0 ? 40 : 12);
         if (it.left === 0) {
-            const next = this.items.findIndex((x, j) => j > i && x.left > 0);
-            if (next !== -1) {
-                this.$nextTick(() => document.getElementById(`zikr-${next}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-            }
+            const next = this.items.findIndex((x, k) => k > j && x.left > 0);
+            const any = next !== -1 ? next : this.items.findIndex((x) => x.left > 0);
+            if (any !== -1) setTimeout(() => this.go(any), 380);
             if (this.doneCount === this.items.length && !this.finished) {
                 this.finished = true;
                 post(`/adhkar/${slug}/done`).catch(() => {});
             }
         }
+        this.save();
+    },
+    undo() {
+        const j = this.history.pop();
+        if (j === undefined) return;
+        const it = this.items[j];
+        it.left = Math.min(it.count, it.left + 1);
+        this.i = j;
+        this.save();
+    },
+    go(j) {
+        this.i = Math.max(0, Math.min(this.items.length - 1, j));
+        this.save();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     reset() {
-        this.items.forEach((i) => (i.left = i.count));
+        this.items.forEach((x) => (x.left = x.count));
         this.finished = false;
+        this.history = [];
+        this.i = 0;
+        this.save();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     ar,
@@ -590,19 +666,19 @@ function tajweedPalette(T, page, dark) {
 Alpine.data('mushaf', (cfg) => ({
     ...ayahMarks(cfg.bookmarks || []),
     /** Bookmarks whose ayah begins on this line (shown in the margin). */
-    lineBookmarks(line) {
+    lineBookmarks(line, pg) {
         const out = [];
         line.forEach((w) => {
             if (w.t !== 'w' || !w.k) return;
             const [s, a] = w.k.split(':').map(Number);
-            if (cfg.ayahPages[s][a - 1] !== this.page) return;
+            if (cfg.ayahPages[s][a - 1] !== pg.n) return;
             const m = this.markOf(s, a);
-            if (m && !out.includes(m) && this.firstWordOfAyah(w)) out.push(m);
+            if (m && !out.includes(m) && this.firstWordOfAyah(w, pg)) out.push(m);
         });
         return out;
     },
-    firstWordOfAyah(w) {
-        return this.lines.flat().find((x) => x.t === 'w' && x.k === w.k) === w;
+    firstWordOfAyah(w, pg) {
+        return pg.lines.flat().find((x) => x.t === 'w' && x.k === w.k) === w;
     },
     pageOf(m) {
         return cfg.ayahPages[m.s][m.a - 1];
@@ -615,6 +691,9 @@ Alpine.data('mushaf', (cfg) => ({
     page: cfg.page,
     lines: [],
     font: 1,
+    left: null, // the facing page on wide screens: { n, lines, font }
+    spread: false,
+    zoom: store.get('mushafZoom', false), // fill the width instead of fitting the whole page on screen
     loading: true,
     error: '',
     size: 20,
@@ -643,7 +722,11 @@ Alpine.data('mushaf', (cfg) => ({
     _saveTimer: null,
 
     init() {
+        const wide = matchMedia('(min-width: 1280px)');
+        this.spread = wide.matches;
+        wide.addEventListener?.('change', (e) => { this.spread = e.matches; this.load(this.page); });
         this.load(this.page);
+        this.zoomLabel();
         let t;
         window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => this.fit(), 120); });
         window.addEventListener('keydown', (e) => {
@@ -675,33 +758,42 @@ Alpine.data('mushaf', (cfg) => ({
         return this._cache[n];
     },
 
+    async preparePage(n) {
+        const data = await this.fetchPage(n);
+        const ids = new Set([data.font]);
+        data.lines.flat().forEach((w) => { if (w.f) ids.add(w.f); });
+        await Promise.all([...ids].map((id) => mushafFont(cfg.fontUrl, id)));
+        let tjReady = false;
+        if (this.tajweed) {
+            // The colour font only changes colours; if it cannot load, the page shows without them.
+            tjReady = await tajweedFont(this.tj.fontUrl, n).then(() => true, () => false);
+        }
+        return { data, tjReady };
+    },
+
     async load(n) {
         n = Math.min(604, Math.max(1, n));
+        // Two facing pages: the odd page on the right, the even page on its left.
+        if (this.spread && n % 2 === 0) n -= 1;
         const seq = ++this._seq;
         this.loading = true;
         this.error = '';
         try {
-            const data = await this.fetchPage(n);
-            const ids = new Set([data.font]);
-            data.lines.flat().forEach((w) => { if (w.f) ids.add(w.f); });
-            await Promise.all([...ids].map((id) => mushafFont(cfg.fontUrl, id)));
-            let tjReady = false;
-            if (this.tajweed) {
-                // The colour font only changes colours; if it cannot load, the page shows without them.
-                tjReady = await tajweedFont(this.tj.fontUrl, n).then(() => true, () => false);
-            }
+            const pair = this.spread && n < 604;
+            const [a, b] = await Promise.all([this.preparePage(n), pair ? this.preparePage(n + 1) : null]);
             if (seq !== this._seq) return;
-            this.tajweedReady = tjReady;
+            this.tajweedReady = a.tjReady && (!b || b.tjReady);
             this.page = n;
-            this.font = data.font;
-            this.lines = data.lines;
+            this.font = a.data.font;
+            this.lines = a.data.lines;
+            this.left = b ? { n: n + 1, lines: b.data.lines, font: b.data.font } : null;
             this.loading = false;
             await this.$nextTick();
             this.fit();
             history.replaceState(null, '', `/mushaf/${n}`);
             clearTimeout(this._saveTimer);
             this._saveTimer = setTimeout(() => post(cfg.saveUrl, { page: this.page }).catch(() => {}), 800);
-            [n + 1, n - 1].filter((x) => x >= 1 && x <= 604).forEach((x) => this.fetchPage(x).catch(() => {}));
+            (pair ? [n + 2, n + 3, n - 1, n - 2] : [n + 1, n - 1]).filter((x) => x >= 1 && x <= 604).forEach((x) => this.fetchPage(x).catch(() => {}));
         } catch {
             if (seq !== this._seq) return;
             this.loading = false;
@@ -711,40 +803,64 @@ Alpine.data('mushaf', (cfg) => ({
 
     /* Size the glyphs so the whole page fits the screen, the longest line filling the width. */
     fit() {
-        const box = this.$refs.lines;
-        if (!box) return;
+        const boxes = [...this.$root.querySelectorAll('.mushaf-lines')];
+        if (!boxes.length) return;
         const probe = 40;
-        box.style.width = '';
-        box.style.fontSize = `${probe}px`;
         let widest = 0;
         const widths = [];
-        box.querySelectorAll('[data-line="text"]').forEach((line) => {
+        boxes.forEach((box) => {
+            box.style.width = '';
+            box.style.fontSize = `${probe}px`;
+        });
+        boxes.forEach((box) => box.querySelectorAll('[data-line="text"]').forEach((line) => {
             let w = 0;
             line.querySelectorAll('span').forEach((s) => { w += s.getBoundingClientRect().width; });
             widths.push([line, w]);
             widest = Math.max(widest, w);
-        });
+        }));
         if (!widest) return;
         // Short lines (end of a surah) are centred, as in the printed mushaf.
         widths.forEach(([line, w]) => line.classList.toggle('mushaf-short', w < widest * 0.8));
+        const box = boxes[0];
         const margin = box.querySelector('.mushaf-margin')?.getBoundingClientRect().width || 0;
-        const avail = box.clientWidth - margin - 2; // the lines box fills the frame's content width; minus the marks margin
-        const byWidth = Math.min(probe * (avail / widest) * 0.985, 46);
+        const avail = Math.min(...boxes.map((b) => b.clientWidth)) - margin - 2; // the lines box fills the frame's content width; minus the marks margin
+        const byWidth = Math.min(probe * (avail / widest) * 0.985, this.zoom ? 60 : 46);
         // Height left between the page top and the reading bar (lines are 1.95em; the opening pages are shorter).
         const top = box.getBoundingClientRect().top + window.scrollY;
         const room = window.innerHeight - top - 120;
         const byHeight = room / (15 * 1.95 + 0.6);
         // Never shrink below 85% of the width fit — a little scrolling beats tiny letters.
-        this.size = this.page <= 2 ? byWidth * 0.9 : Math.max(Math.min(byWidth, byHeight), byWidth * 0.85);
-        box.style.fontSize = `${this.size}px`;
-        box.style.width = this.size < byWidth ? `${(widest * this.size) / probe / 0.985 + margin}px` : '';
+        // «ملء العرض» always uses the full width: bigger letters, the page scrolls.
+        this.size = this.page <= 2 ? Math.min(byWidth * 0.9, this.spread ? byHeight * 1.1 : Infinity)
+            : (this.zoom ? byWidth : (this.spread ? Math.min(byWidth, byHeight) : Math.max(Math.min(byWidth, byHeight), byWidth * 0.85)));
+        boxes.forEach((b) => {
+            b.style.fontSize = `${this.size}px`;
+            b.style.width = this.size < byWidth ? `${(widest * this.size) / probe / 0.985 + margin}px` : '';
+        });
     },
+    toggleZoom() {
+        this.zoom = !this.zoom;
+        store.set('mushafZoom', this.zoom);
+        this.zoomLabel();
+        this.$nextTick(() => this.fit());
+    },
+    zoomLabel() {
+        const el = document.getElementById('size-label');
+        if (el) el.textContent = this.zoom ? 'الصفحة كاملة' : 'ملء العرض';
+    },
+    get view() {
+        const out = [{ n: this.page, lines: this.lines, font: this.font }];
+        if (this.spread && this.left) out.push(this.left);
+        return out;
+    },
+    metaOf(n) { return cfg.pages[n - 1] || { s: [], j: 1 }; },
+    titleOf(n) { return this.metaOf(n).s.map((x) => 'سورة ' + this.surahs[x - 1].name).join(' · '); },
 
     /** Waqf marks on a line, in reading order: [{ id: 'line-word', ch }] */
-    lineMarks(line, i) {
+    lineMarks(line, prefix) {
         const out = [];
         line.forEach((w, j) => {
-            if (w.m) [...w.m].forEach((ch) => { if (this.waqf[ch]) out.push({ id: `${i}-${j}`, ch, key: `${i}-${j}-${ch}` }); });
+            if (w.m) [...w.m].forEach((ch) => { if (this.waqf[ch]) out.push({ id: `${prefix}-${j}`, ch, key: `${prefix}-${j}-${ch}` }); });
         });
         return out;
     },
@@ -756,11 +872,11 @@ Alpine.data('mushaf', (cfg) => ({
     },
     useTajweed(w) { return this.tajweed && this.tajweedReady && !!w.v; },
     glyph(w) { return this.useTajweed(w) ? w.v : String.fromCharCode(w.c); },
-    family(w) { return this.useTajweed(w) ? `qul${this.page}` : `qcf${w.f || this.font}`; },
-    wordStyle(w) {
-        if (!this.useTajweed(w)) return `font-family:${this.family(w)}`;
+    family(w, pg) { return this.useTajweed(w) ? `qul${pg.n}` : `qcf${w.f || pg.font}`; },
+    wordStyle(w, pg) {
+        if (!this.useTajweed(w)) return `font-family:${this.family(w, pg)}`;
         const dark = document.documentElement.classList.contains('dark');
-        return `font-family:qul${this.page};font-palette:${tajweedPalette(this.tj, this.page, dark)}`;
+        return `font-family:qul${pg.n};font-palette:${tajweedPalette(this.tj, pg.n, dark)}`;
     },
     toggleTajweed() {
         this.tajweed = !this.tajweed;
@@ -777,7 +893,7 @@ Alpine.data('mushaf', (cfg) => ({
     /** All rules on the page, in the legend's order. */
     get pageRules() {
         if (!this.tajweed || !this.tajweedReady) return [];
-        const used = new Set(this.lines.flat().flatMap((w) => [...(w.r || '')]).map((r) => this.tj.letters[r]));
+        const used = new Set(this.view.flatMap((pg) => pg.lines.flat()).flatMap((w) => [...(w.r || '')]).map((r) => this.tj.letters[r]));
         return Object.keys(this.tj.rules).filter((k) => used.has(k));
     },
     ruleColor(key) {
@@ -785,8 +901,8 @@ Alpine.data('mushaf', (cfg) => ({
     },
     isAyah(w) { return !!w.k && w.t !== 'q'; },
 
-    next() { if (this.page < 604) this.load(this.page + 1); },
-    prev() { if (this.page > 1) this.load(this.page - 1); },
+    next() { const step = this.spread ? 2 : 1; if (this.page + step <= 604) this.load(this.page + step); },
+    prev() { const step = this.spread ? 2 : 1; if (this.page > 1) this.load(Math.max(1, this.page - step)); },
     goPage(n) { this.sheet = null; this.load(n); },
     goJump() {
         const n = parseInt(String(this.jump).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10);
@@ -859,7 +975,7 @@ Alpine.data('mushaf', (cfg) => ({
             while (s <= 114 && !this.stopFlag) {
                 this.active = `${s}:${a}`;
                 const p = cfg.ayahPages[s][a - 1];
-                if (p !== this.page) await this.load(p);
+                if (p !== this.page && p !== this.left?.n) await this.load(p);
                 if (a === 1 && s !== 1 && s !== 9) {
                     // al-Basmala before each surah, as in the mushaf
                     if (!(await playOnce(this.audioUrl(1, 1))) || this.stopFlag) break;
@@ -1036,7 +1152,7 @@ Alpine.data('hifzSession', (cfg) => ({
     reciter: store.get('reciter', cfg.reciter),
     target: cfg.target,
     remaining: cfg.remaining,
-    whole: cfg.whole,
+    goal: cfg.goal, // 'open' (no limit, the default) | 'whole' | 'count'
     ayahs: [],
     loading: true,
     index: cfg.from, // current ayah number
@@ -1161,9 +1277,19 @@ Alpine.data('hifzSession', (cfg) => ({
         this.revealed = 0;
         window.scrollTo({ top: 0, behavior: 'smooth' });
     },
+    /** «اكتفيت اليوم»: end the session here; what she memorized is already saved. */
+    enough() {
+        player.pause();
+        this.playing = false;
+        this.linking = false;
+        this.done = true;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    isMemorized(n) { return this.memorized.has(n); },
+    countAyat,
     /** Carry on through the rest of the surah in this session. */
     wholeSurah() {
-        this.whole = true;
+        this.goal = 'whole';
         this.target = this.learnedToday.length + this.ayahsLeft();
         this.done = false;
     },
@@ -1175,9 +1301,12 @@ Alpine.data('hifzSession', (cfg) => ({
         if (this.index < this.total) this.nextAyah();
     },
     keepGoing() {
-        this.target += cfg.target;
         this.done = false;
-        if (this.index < this.total) this.nextAyah();
+        if (this.learnedToday.length >= this.target) {
+            this.target = this.learnedToday.length + (this.goal === 'count' ? cfg.target : this.ayahsLeft());
+        }
+        // Move on only if the current ayah is already memorized; otherwise resume it where she stopped.
+        if (this.learnedToday.includes(this.index) && this.index < this.total) this.nextAyah();
     },
     ar,
 }));

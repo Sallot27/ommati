@@ -5,8 +5,8 @@
 @section('content')
 @php $D = fn ($x) => \App\Services\Quran::digits($x); @endphp
 <div class="space-y-5">
-    <section class="khatam-band rounded-2xl px-5 py-5 text-white">
-        <p class="text-white/75">اليوم</p>
+    <section class="khatam-band rounded-2xl px-5 py-5 text-on-accent">
+        <p class="text-on-accent/75">اليوم</p>
         <p class="text-2xl font-semibold">{{ now()->locale('ar')->translatedFormat('l') }}، {{ $hijri }}</p>
     </section>
 

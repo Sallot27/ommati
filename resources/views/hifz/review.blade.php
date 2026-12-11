@@ -15,7 +15,7 @@
     <template x-if="!finished">
         <div>
             <p class="text-muted">سورة <span x-text="item.name"></span> — الآية <span x-text="ar(item.a)"></span> <span class="float-left" x-text="ar(i + 1) + ' من ' + ar(items.length)"></span></p>
-            <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2"><div class="h-full bg-teal transition-all" :style="`width: ${i / items.length * 100}%`"></div></div>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2"><div class="h-full bg-teal transition-[width] duration-300" :style="`width: ${i / items.length * 100}%`"></div></div>
 
             <template x-if="item.prev">
                 <div class="mt-4">
@@ -42,7 +42,7 @@
         </div>
     </template>
     <template x-if="finished">
-        <section class="rounded-2xl bg-teal px-5 py-8 text-center text-white dark:text-[#0f1823]">
+        <section class="rounded-2xl bg-teal px-5 py-8 text-center text-on-accent">
             <p class="text-2xl font-semibold">أتممتِ المراجعة</p>
             <p class="mt-2 opacity-90">ثابتة: <span x-text="ar(results.good)"></span> · تحتاج تكرار: <span x-text="ar(results.again)"></span></p>
             <p class="mt-1 opacity-90">الآيات التي أخطأتِ فيها ستعود لك غداً.</p>

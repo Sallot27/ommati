@@ -39,9 +39,9 @@
 
 @if ($categories->isNotEmpty())
     <div class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <a href="{{ route('library.index') }}" @class(['chip shrink-0 px-4 py-1.5', 'bg-lapis-ink text-white dark:text-[#0f1823]' => ! $category, 'bg-surface-2' => $category])>الكل</a>
+        <a href="{{ route('library.index') }}" @class(['chip shrink-0 px-4 py-1.5', 'bg-lapis-ink text-on-accent' => ! $category, 'bg-surface-2' => $category])>الكل</a>
         @foreach ($categories as $c)
-            <a href="{{ route('library.index', ['c' => $c]) }}" @class(['chip shrink-0 px-4 py-1.5', 'bg-lapis-ink text-white dark:text-[#0f1823]' => $category === $c, 'bg-surface-2' => $category !== $c])>{{ $c }}</a>
+            <a href="{{ route('library.index', ['c' => $c]) }}" @class(['chip shrink-0 px-4 py-1.5', 'bg-lapis-ink text-on-accent' => $category === $c, 'bg-surface-2' => $category !== $c])>{{ $c }}</a>
         @endforeach
     </div>
 @endif

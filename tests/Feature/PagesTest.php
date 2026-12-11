@@ -39,7 +39,7 @@ class PagesTest extends TestCase
 
     public function test_home_greets_the_reader_by_name(): void
     {
-        $this->get('/')->assertOk()->assertSee('يا أم محمد')->assertSee('وِرد اليوم');
+        $this->get('/')->assertOk()->assertSee('يا أم محمد')->assertSee('أعمال اليوم');
     }
 
     public function test_unknown_pages_404(): void

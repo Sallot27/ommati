@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'الأذكار')
 @section('header-actions')
-    <a href="{{ route('tasbih') }}" class="btn btn-soft min-h-10 px-3 text-sm"><x-icon name="beads" :size="20" /> السبحة</a>
+    <a href="{{ route('tasbih') }}" class="btn btn-soft min-h-11 px-3 text-sm"><x-icon name="beads" :size="20" /> السبحة</a>
 @endsection
 
 @section('content')
@@ -12,14 +12,14 @@
     @foreach ($featured as $i => $c)
         <li @class(['col-span-2' => $i < 2])>
             <a href="{{ route('adhkar.show', $c['slug']) }}" @class([
-                'flex h-full items-center gap-3 rounded-2xl px-4 py-4',
-                'bg-teal text-white dark:text-[#0f1823]' => $i < 2,
-                'card hover:bg-surface-2' => $i >= 2,
+                'press card flex h-full gap-3 px-4 py-4 hover:bg-surface-2',
+                'items-center' => $i < 2,
+                'flex-col items-start' => $i >= 2,
             ])>
-                <x-icon :name="$icons[$c['slug']] ?? 'beads'" :size="$i < 2 ? 30 : 22" @class(['text-teal' => $i >= 2]) />
+                <span @class(['grid shrink-0 place-items-center rounded-full', 'size-12 bg-accent-soft text-accent' => $i < 2, 'size-10 bg-surface-2 text-muted' => $i >= 2])><x-icon :name="$icons[$c['slug']] ?? 'beads'" :size="$i < 2 ? 26 : 20" /></span>
                 <span class="flex-1">
                     <span @class(['block font-semibold', 'text-xl' => $i < 2])>{{ $c['title'] }}</span>
-                    <span @class(['text-sm', 'opacity-85' => $i < 2, 'text-muted' => $i >= 2])>{{ \App\Services\Quran::digits(count($c['items'])) }} ذكر</span>
+                    <span class="text-sm text-muted">{{ \App\Services\Quran::count(count($c['items']), ['ذكر واحد', 'ذكران', 'أذكار', 'ذكراً']) }}</span>
                 </span>
             </a>
         </li>

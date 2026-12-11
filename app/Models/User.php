@@ -21,8 +21,9 @@ class User extends Authenticatable
     /** Personal preferences and their defaults. */
     public const PREF_DEFAULTS = [
         'reciter' => 'ar.husary',
-        'hifz_daily_target' => 3,
-        'hifz_whole' => false,
+        // Memorization has no limit by default: she carries on until she says «اكتفيت».
+        // 'open' | 'whole' (finish the surah) | a number of ayat as an optional goal.
+        'hifz_goal' => 'open',
         'last_read' => null,
         'location_lat' => null,
         'location_lng' => null,
@@ -73,6 +74,17 @@ class User extends Authenticatable
         }
 
         return self::PREF_DEFAULTS[$key] ?? null;
+    }
+
+    /** The daily memorization goal: ['mode' => 'open'|'whole'|'count', 'n' => ?int]. */
+    public function hifzGoal(): array
+    {
+        $g = $this->pref('hifz_goal');
+        if (is_numeric($g) && (int) $g > 0) {
+            return ['mode' => 'count', 'n' => (int) $g];
+        }
+
+        return ['mode' => $g === 'whole' ? 'whole' : 'open', 'n' => null];
     }
 
     public function setPrefs(array $values): void

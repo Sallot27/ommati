@@ -35,6 +35,10 @@ $icons = [
     'quote' => '<path d="M10 11H6.5V8.5A2.5 2.5 0 0 1 9 6M18 11h-3.5V8.5A2.5 2.5 0 0 1 17 6"/><path d="M6.5 11v3a2 2 0 0 0 2 2H10v-5M14.5 11v3a2 2 0 0 0 2 2H18v-5"/>',
     'mail' => '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
     'phone' => '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    'pages' => '<rect x="3.5" y="4" width="7.5" height="16" rx="1"/><rect x="13" y="4" width="7.5" height="16" rx="1"/><path d="M5.5 8h3.5M5.5 11h3.5M5.5 14h3.5M15 8h3.5M15 11h3.5M15 14h3.5"/>',
+    'scroll' => '<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6"/><path d="M6 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"/>',
+    'undo' => '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    'bookmark' => '<path d="M6.5 4h11v16.5L12 16.5l-5.5 4z"/>',
     'mic' => '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
 ];
 @endphp

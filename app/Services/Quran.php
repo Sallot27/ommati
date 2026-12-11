@@ -149,6 +149,36 @@ class Quran
         return strtr((string) $n, ['0' => '٠', '1' => '١', '2' => '٢', '3' => '٣', '4' => '٤', '5' => '٥', '6' => '٦', '7' => '٧', '8' => '٨', '9' => '٩']);
     }
 
+    /**
+     * Arabic number agreement: 1 → «آية واحدة», 2 → «آيتان», 3–10 → «٣ آيات», 11+ → «١١ آية».
+     *
+     * @param  array{0:string,1:string,2:string,3:string}  $forms  [one, two, few (3–10), many (11+)]
+     */
+    public static function count(int $n, array $forms): string
+    {
+        return match (true) {
+            $n === 1 => $forms[0],
+            $n === 2 => $forms[1],
+            $n % 100 >= 3 && $n % 100 <= 10 => self::digits($n).' '.$forms[2],
+            default => self::digits($n).' '.$forms[3],
+        };
+    }
+
+    public static function countAyat(int $n): string
+    {
+        return self::count($n, ['آية واحدة', 'آيتان', 'آيات', 'آية']);
+    }
+
+    public static function countDays(int $n): string
+    {
+        return self::count($n, ['يوم واحد', 'يومان', 'أيام', 'يوماً']);
+    }
+
+    public static function countPages(int $n): string
+    {
+        return self::count($n, ['صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة']);
+    }
+
     /** Parse "2:255" or "94:5-8" into [surah, from, to]. */
     public static function parseRef(string $ref): array
     {

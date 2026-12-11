@@ -9,10 +9,10 @@
 @endif
 
 <div class="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1">
-    <a href="{{ route('quotes') }}" @class(['chip shrink-0 px-4 py-1.5', 'bg-lapis-ink text-white dark:text-[#0f1823]' => ! $who, 'bg-surface-2' => $who])>الكل</a>
+    <a href="{{ route('quotes') }}" @class(['chip shrink-0 px-4 py-1.5', 'bg-lapis-ink text-on-accent' => ! $who, 'bg-surface-2' => $who])>الكل</a>
     @foreach ($imams as $key => $imam)
         @if (($counts[$key] ?? 0) > 0)
-            <a href="{{ route('quotes', ['who' => $key]) }}" @class(['chip shrink-0 px-4 py-1.5', 'bg-lapis-ink text-white dark:text-[#0f1823]' => $who === $key, 'bg-surface-2' => $who !== $key])>{{ $key }}</a>
+            <a href="{{ route('quotes', ['who' => $key]) }}" @class(['chip shrink-0 px-4 py-1.5', 'bg-lapis-ink text-on-accent' => $who === $key, 'bg-surface-2' => $who !== $key])>{{ $key }}</a>
         @endif
     @endforeach
 </div>

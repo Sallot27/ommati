@@ -4,49 +4,57 @@
 @section('content')
 @php $D = fn ($n) => \App\Services\Quran::digits($n); @endphp
 <div class="space-y-5">
+    @php
+        $Q = \App\Services\Quran::class;
+        $goalDone = $goal['mode'] === 'count' ? $today >= $goal['n'] : $today >= 1;
+    @endphp
     <section class="card px-5 py-5">
-        <div class="flex items-end justify-between">
+        <div class="flex items-end justify-between gap-3">
             <div>
                 <p class="text-muted">حفظتِ حتى الآن</p>
                 @if ($total > 0)
-                    <p class="text-3xl font-semibold">{{ $D($total) }} <span class="text-lg font-normal text-muted">آية</span></p>
+                    <p class="font-display text-[2.2rem] font-bold leading-tight">{{ $Q::countAyat($total) }}</p>
                 @else
                     <p class="text-xl font-semibold">لم تبدئي بعد</p>
                 @endif
             </div>
             <div class="text-end">
-                <p class="text-muted">ورد اليوم</p>
-                <p class="text-xl font-semibold">{{ $D(min($today, $target)) }} من {{ $D($target) }}</p>
+                <p class="text-muted">اليوم</p>
+                <p @class(['text-xl font-semibold', 'text-accent-text' => $goalDone])>{{ $today ? $Q::countAyat($today) : '—' }}</p>
             </div>
         </div>
-        <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow="{{ $today }}" aria-valuemax="{{ $target }}">
-            <div class="h-full rounded-full bg-teal" style="width: {{ min(100, $target ? $today / $target * 100 : 0) }}%"></div>
-        </div>
+        @if ($goal['mode'] === 'count')
+            <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow="{{ $today }}" aria-valuemax="{{ $goal['n'] }}" aria-label="هدف اليوم">
+                <div class="h-full rounded-full bg-accent transition-[width] duration-500" style="width: {{ min(100, $today / $goal['n'] * 100) }}%"></div>
+            </div>
+        @endif
         @if ($streak > 0)
-            <p class="mt-2 text-sm text-teal">ما شاء الله، {{ $D($streak) }} {{ $streak === 1 ? 'يوم' : 'أيام' }} متتالية</p>
+            <p class="mt-2 text-sm text-accent-text">ما شاء الله، {{ $Q::countDays($streak) }} متتالية</p>
         @endif
 
         @if ($suggested)
             <a href="{{ route('hifz.learn', $suggested['n']) }}" class="btn btn-primary mt-4 w-full text-lg">
-                <x-icon name="sprout" /> ابدئي ورد اليوم — سورة {{ $suggested['name'] }}
+                <x-icon name="sprout" /> {{ $suggested['done'] ? 'أكملي' : 'ابدئي' }} سورة {{ $suggested['name'] }}
             </a>
+            <p class="mt-2 text-center text-sm text-muted">بدون حد للآيات: احفظي ما تيسّر، واضغطي «اكتفيت اليوم» متى شئتِ.</p>
         @endif
         @if ($dueReview > 0)
-            <a href="{{ route('hifz.review') }}" class="btn btn-soft mt-2 w-full">
-                <x-icon name="repeat" :size="20" /> راجعي {{ $D($dueReview) }} آية حان موعد مراجعتها
+            <a href="{{ route('hifz.review') }}" class="btn btn-soft mt-3 w-full">
+                <x-icon name="repeat" :size="20" /> راجعي {{ $Q::countAyat($dueReview) }} حان موعد مراجعتها
             </a>
         @endif
     </section>
 
-    <form method="POST" action="{{ route('hifz.target') }}" class="card flex items-center gap-3 px-5 py-3">
+    {{-- Optional daily goal; the default is no limit --}}
+    <form method="POST" action="{{ route('hifz.target') }}" class="card px-5 py-4">
         @csrf
-        <label for="target" class="flex-1">مقدار الحفظ الجديد كل يوم</label>
-        <select id="target" name="target" onchange="this.form.submit()" class="rounded-xl border border-line bg-surface-2 px-3 py-2 text-lg">
-            @foreach ([1, 2, 3, 5, 7, 10, 15, 20] as $n)
-                <option value="{{ $n }}" @selected(! $whole && $n === $target)>{{ $D($n) }} {{ $n <= 10 && $n > 2 ? 'آيات' : 'آية' }}</option>
+        <p class="font-semibold">هدف اليوم <span class="font-normal text-muted">(اختياري)</span></p>
+        <div class="mt-3 flex flex-wrap gap-2">
+            @php $current = $goal['mode'] === 'count' ? (string) $goal['n'] : $goal['mode']; @endphp
+            @foreach (['open' => 'بدون حد', '3' => '٣ آيات', '5' => '٥ آيات', '10' => '١٠ آيات', 'whole' => 'سورة كاملة'] as $v => $label)
+                <button name="target" value="{{ $v }}" @class(['press chip min-h-11 px-4', 'bg-accent-soft font-semibold text-accent-text ring-1 ring-accent' => $current === $v, 'bg-surface-2' => $current !== $v]) @if ($current === $v) aria-pressed="true" @endif>{{ $label }}</button>
             @endforeach
-            <option value="whole" @selected($whole)>سورة كاملة</option>
-        </select>
+        </div>
     </form>
 
     @if ($inProgress->isNotEmpty())
@@ -57,7 +65,7 @@
                     <li>
                         <a href="{{ route('hifz.learn', $s['n']) }}" class="card block px-4 py-3 hover:bg-surface-2">
                             <span class="flex justify-between"><span class="font-medium">سورة {{ $s['name'] }}</span><span class="text-muted">{{ $D($s['done']) }} من {{ $D($s['count']) }}</span></span>
-                            <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-2"><span class="block h-full bg-teal" style="width: {{ $s['done'] / $s['count'] * 100 }}%"></span></span>
+                            <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-2"><span class="block h-full bg-accent" style="width: {{ $s['done'] / $s['count'] * 100 }}%"></span></span>
                         </a>
                     </li>
                 @endforeach
@@ -100,8 +108,8 @@
         </ul>
     </details>
 
-    <section class="rounded-2xl bg-saffron-soft px-5 py-4">
-        <h2 class="font-semibold">طريقة الحفظ</h2>
+    <section class="card px-5 py-4">
+        <h2 class="text-[1.4rem]">طريقة الحفظ</h2>
         <ol class="mt-2 list-inside list-decimal space-y-1.5 leading-relaxed">
             <li><strong>استمعي</strong> للآية بصوت القارئ عدة مرات وأنتِ تنظرين إليها.</li>
             <li><strong>اقرئيها</strong> بنفسك، والكلمات تختفي شيئاً فشيئاً.</li>

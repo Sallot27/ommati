@@ -6,7 +6,7 @@
 <div x-data="tasbih" class="select-none">
     <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
         <template x-for="(p, i) in presets" :key="i">
-            <button @click="choose(i)" class="chip naskh shrink-0 px-4 py-1.5" :class="index === i ? 'bg-teal text-white dark:text-[#0f1823]' : 'bg-surface-2'" x-text="p.text"></button>
+            <button @click="choose(i)" class="chip naskh shrink-0 px-4 py-1.5" :class="index === i ? 'bg-teal text-on-accent' : 'bg-surface-2'" x-text="p.text"></button>
         </template>
     </div>
 

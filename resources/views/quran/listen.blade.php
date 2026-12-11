@@ -11,7 +11,7 @@
             <li>
                 <button @click="choose('{{ $id }}')" class="flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-start"
                         :class="reciter === '{{ $id }}' ? 'border-teal bg-teal-soft' : 'border-line bg-surface'">
-                    <span class="grid size-6 place-items-center rounded-full border-2" :class="reciter === '{{ $id }}' ? 'border-teal bg-teal text-white' : 'border-line'">
+                    <span class="grid size-6 place-items-center rounded-full border-2" :class="reciter === '{{ $id }}' ? 'border-teal bg-teal text-on-accent' : 'border-line'">
                         <x-icon name="check" :size="14" x-show="reciter === '{{ $id }}'" />
                     </span>
                     <span>
@@ -32,7 +32,7 @@
                 <a href="{{ route('quran.show', $s['n']) }}?play=1" class="flex items-center gap-4 px-4 py-3 hover:bg-surface-2">
                     <span class="grid size-10 place-items-center rounded-full bg-teal-soft text-teal"><x-icon name="play" :size="18" /></span>
                     <span class="flex-1 text-lg">سورة {{ $s['name'] }}</span>
-                    <span class="text-sm text-muted">{{ \App\Services\Quran::digits($s['count']) }} آية</span>
+                    <span class="text-sm text-muted">{{ \App\Services\Quran::countAyat($s['count']) }}</span>
                 </a>
             </li>
         @endforeach

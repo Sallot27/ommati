@@ -1,7 +1,13 @@
 @import 'tailwindcss';
-@import '@fontsource/readex-pro/400.css';
-@import '@fontsource/readex-pro/500.css';
-@import '@fontsource/readex-pro/600.css';
+@import '@fontsource/markazi-text/arabic-500.css';
+@import '@fontsource/markazi-text/arabic-600.css';
+@import '@fontsource/markazi-text/arabic-700.css';
+@import '@fontsource/markazi-text/latin-600.css';
+@import '@fontsource/noto-sans-arabic/arabic-400.css';
+@import '@fontsource/noto-sans-arabic/arabic-500.css';
+@import '@fontsource/noto-sans-arabic/arabic-600.css';
+@import '@fontsource/noto-sans-arabic/latin-400.css';
+@import '@fontsource/noto-sans-arabic/latin-600.css';
 @import '@fontsource/noto-naskh-arabic/400.css';
 @import '@fontsource/noto-naskh-arabic/600.css';
 @import '@fontsource/amiri-quran/400.css';
@@ -21,40 +27,66 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Palette drawn from Iznik tiles: lapis blue, turquoise glaze and a saffron
- * line, on a cool porcelain ground. Semantic tokens swap for dark mode.
+ * «كراسة الحلقة» — warm paper, green ink for actions, gold for ornament only,
+ * red for errors only. Built in OKLCH (see DESIGN.md); contrast checked to WCAG 2.2.
+ * Older names (lapis, teal, saffron, rose) remain as aliases so every page
+ * picks up the new palette.
  */
 :root {
-    --bg: #f5f7f6;
-    --surface: #ffffff;
-    --surface-2: #e9eff2;
-    --text: #1d2a39;
-    --muted: #5a6878;
-    --line: #d6dfe6;
-    --lapis: #2b5b88;
-    --lapis-ink: #1f4569;
-    --teal: #237f76;
-    --teal-soft: #dcefec;
-    --saffron: #b9831f;
-    --saffron-soft: #f6ead2;
-    --rose: #b4473f;
+    --bg: #fbf6ed;
+    --surface: #fffdf8;
+    --surface-2: #f4eee3;
+    --text: #291f17;
+    --muted: #726757;
+    --faint: #8f8573;
+    --line: #e5ddd0;
+    --line-strong: #8f8573;
+    --accent: #185d45;
+    --accent-hover: #0f4532;
+    --accent-soft: #e6f1e9;
+    --accent-text: #185d45;
+    --on-accent: #fffdf8;
+    --gold: #ab7d2b;
+    --gold-text: #6c4800;
+    --gold-ink: #8c5f00;
+    --gold-soft: #fcecd4;
+    --danger: #ae3e30;
+    --danger-soft: #fff0eb;
+    --focus: #8c5f00;
+    --shadow-float: 0 8px 24px rgb(41 31 23 / 0.10), 0 1px 2px rgb(41 31 23 / 0.06);
+
+    --lapis: var(--accent-text);
+    --lapis-ink: var(--accent);
+    --teal: var(--accent);
+    --teal-soft: var(--accent-soft);
+    --saffron: var(--gold-ink);
+    --saffron-soft: var(--gold-soft);
+    --rose: var(--danger);
     color-scheme: light;
 }
 
 .dark {
-    --bg: #0f1823;
-    --surface: #172331;
-    --surface-2: #1f2e3f;
-    --text: #e7edf3;
-    --muted: #9cabbb;
-    --line: #2b3c4f;
-    --lapis: #8db8e6;
-    --lapis-ink: #b5d2f1;
-    --teal: #5fc4b8;
-    --teal-soft: #173a3a;
-    --saffron: #e4b45a;
-    --saffron-soft: #3a3020;
-    --rose: #ef8a80;
+    --bg: #17130e;
+    --surface: #201b15;
+    --surface-2: #2a241d;
+    --text: #f4eee3;
+    --muted: #b0a696;
+    --faint: #8f8573;
+    --line: #38322a;
+    --line-strong: #797065;
+    --accent: #76b89b;
+    --accent-hover: #a0d5bd;
+    --accent-soft: #112d21;
+    --accent-text: #a0d5bd;
+    --on-accent: #17130e;
+    --gold: #c9a060;
+    --gold-text: #e3c28e;
+    --gold-ink: #e3c28e;
+    --gold-soft: #342611;
+    --danger: #ec8878;
+    --danger-soft: #3b1c17;
+    --focus: #e3c28e;
+    --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
     color-scheme: dark;
 }
 
@@ -64,7 +96,19 @@
     --color-surface-2: var(--surface-2);
     --color-ink: var(--text);
     --color-muted: var(--muted);
+    --color-faint: var(--faint);
     --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-accent: var(--accent);
+    --color-accent-hover: var(--accent-hover);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-text: var(--accent-text);
+    --color-on-accent: var(--on-accent);
+    --color-gold: var(--gold);
+    --color-gold-text: var(--gold-text);
+    --color-gold-soft: var(--gold-soft);
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
     --color-lapis: var(--lapis);
     --color-lapis-ink: var(--lapis-ink);
     --color-teal: var(--teal);
@@ -73,9 +117,13 @@
     --color-saffron-soft: var(--saffron-soft);
     --color-rose: var(--rose);
 
-    --font-sans: 'Readex Pro', 'Noto Naskh Arabic', system-ui, sans-serif;
-    --font-naskh: 'Noto Naskh Arabic', 'Readex Pro', serif;
+    --font-sans: 'Noto Sans Arabic', system-ui, sans-serif;
+    --font-display: 'Markazi Text', 'Noto Naskh Arabic', serif;
+    --font-naskh: 'Noto Naskh Arabic', 'Noto Sans Arabic', serif;
     --font-quran: 'Uthmanic Hafs', 'Amiri Quran', 'Noto Naskh Arabic', serif;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* Reader-controlled text size (A− / A+), applied on <html>. */
@@ -95,7 +143,11 @@ body {
 
 [x-cloak] { display: none !important; }
 
-:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+
+/* Headings use the display face (Markazi Text). */
+h1, h2, .font-display { font-family: var(--font-display); font-weight: 700; line-height: 1.25; }
+h1 { letter-spacing: 0; }
 
 /* Quran text */
 .quran {
@@ -133,9 +185,9 @@ body {
 .mushaf-frame {
     padding: 0.9rem 0.7rem;
     border-radius: 0.9rem;
-    background: var(--paper, #fffdf6);
-    box-shadow: 0 0 0 1px var(--line), inset 0 0 0 4px var(--paper, #fffdf6), inset 0 0 0 5px color-mix(in srgb, var(--saffron) 45%, transparent);
-    color: #1b1b1b;
+    background: var(--paper, var(--surface));
+    box-shadow: 0 0 0 1px var(--line), inset 0 0 0 4px var(--paper, var(--surface)), inset 0 0 0 5px color-mix(in srgb, var(--gold) 45%, transparent);
+    color: #241a12;
 }
 .mushaf-lines { font-size: 22px; transition: opacity .15s; }
 .mushaf-line {
@@ -145,7 +197,7 @@ body {
 .mushaf-line > span { transition: background .15s; }
 .mushaf-line[data-line='header'], .mushaf-line[data-line='basmala'], .mushaf-opening .mushaf-line { justify-content: center; }
 .mushaf-line[data-line='header'] {
-    color: #3f2f10; line-height: 1.6; margin-block: 0.12em;
+    color: var(--gold-text); line-height: 1.6; margin-block: 0.12em;
     border: 1.5px solid color-mix(in srgb, var(--saffron) 60%, transparent);
     border-radius: 0.5em;
     background: color-mix(in srgb, var(--saffron) 12%, transparent);
@@ -155,7 +207,7 @@ body {
 .mushaf-line.mushaf-short { justify-content: center; gap: 0.2em; }
 .mushaf-lines { margin-inline: auto; }
 .mushaf-hl { background: linear-gradient(transparent 14%, color-mix(in srgb, var(--saffron) 24%, transparent) 14% 86%, transparent 86%); border-radius: 0; }
-.dark .mushaf-frame { --paper: #1c2530; color: #ecebe6; }
+.dark .mushaf-frame { --paper: #201b15; color: #f4eee3; }
 .dark .mushaf-line[data-line='header'] { color: #e9d9a8; }
 
 /* Inside Quran text the Hafs font draws the ayah-end circle around the digits itself. */
@@ -195,23 +247,19 @@ body {
 
 .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-    min-height: 3rem; padding: 0.6rem 1.2rem; border-radius: 0.9rem;
-    font-weight: 600; transition: transform 0.08s ease, background 0.15s ease;
+    min-height: 3rem; padding: 0.6rem 1.2rem; border-radius: 0.75rem;
+    font-weight: 600; transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+    -webkit-user-select: none; user-select: none;
 }
 .btn:active { transform: scale(0.97); }
-.btn-primary { background: var(--lapis-ink); color: #fff; }
-.dark .btn-primary { background: var(--lapis); color: #0f1823; }
+.btn-primary, .btn-teal { background: var(--accent); color: var(--on-accent); }
+@media (hover: hover) and (pointer: fine) { .btn-primary:hover, .btn-teal:hover { background: var(--accent-hover); } .btn-soft:hover { background: color-mix(in srgb, var(--surface-2) 70%, var(--line)); } }
 .btn-soft { background: var(--surface-2); color: var(--text); }
-.btn-teal { background: var(--teal); color: #fff; }
-.dark .btn-teal { color: #0f1823; }
+.btn-outline { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.btn-quiet { background: transparent; color: var(--accent-text); }
 
 /* The 8-point star (khatam) motif used once, in the home header. */
-.khatam-band {
-    background-color: var(--lapis-ink);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.13' stroke-width='1.2'%3E%3Crect x='14' y='14' width='28' height='28'/%3E%3Crect x='14' y='14' width='28' height='28' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='5'/%3E%3C/g%3E%3C/svg%3E");
-    background-size: 56px 56px;
-}
-.dark .khatam-band { background-color: #142b44; }
+.khatam-band { background-color: var(--accent); color: var(--on-accent); }
 
 /* Hide words in memorization mode while keeping their width. */
 .w-hidden { color: transparent; background: var(--surface-2); border-radius: 0.4rem; }
@@ -234,7 +282,7 @@ body {
     border-radius: 999px; border: 2px solid var(--line); color: transparent;
 }
 .task-done .task-check { background: var(--teal); border-color: var(--teal); color: #fff; }
-.dark .task-done .task-check { color: #0f1823; }
+.dark .task-done .task-check { color: var(--on-accent); }
 .task-done .task-title { color: var(--muted); }
 
 .section-title { font-size: 1.15rem; font-weight: 600; color: var(--text); }
@@ -243,9 +291,15 @@ body {
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 0.5s ease-out both; }
 
+/* Reduced motion: no movement, but colour and opacity changes stay (they explain state). */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition: none !important; animation: none !important; }
+    *, *::before, *::after { scroll-behavior: auto !important; }
+    .press:active, .btn:active, .choice:active, .counter-btn:active, .tab:active .tab-pill, button.margin-check:active { transform: none !important; }
+    .sheet-from { transform: none !important; opacity: 0; }
+    .stagger > *, .rise { animation: fade-in 200ms ease both !important; }
+    .draw svg path { animation: none !important; }
 }
+@keyframes fade-in { from { opacity: 0; } }
 
 .prose-ar p { margin-block: 0.6em; }
 
@@ -270,3 +324,79 @@ button.tj-dot { width: 0.45rem; height: 0.45rem; }
     display: grid; place-items: center; width: 1.1rem; height: 1.3rem; color: #fff;
     background: var(--saffron); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
+
+/* ---------------- «كراسة الحلقة» shell, ruled lines and motion ---------------- */
+
+/* Press feedback on anything tappable that opts in. */
+.press { transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.press:active { transform: scale(0.97); }
+.tab-pill { transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
+.tab:active .tab-pill { transform: scale(0.94); transition-duration: 100ms; }
+@media (hover: hover) and (pointer: fine) {
+    .nav-item:not([aria-current]):hover { background: var(--surface-2); }
+    .press:hover { filter: none; }
+}
+.nav-item { transition: background-color 160ms var(--ease-out); }
+.bg-surface-2 { transition: background-color 160ms var(--ease-out); }
+
+/* Floating bars are the only things that cast a shadow. */
+.float { box-shadow: var(--shadow-float); }
+
+/* Ruled line of the day («سطر اليوم») */
+.rule-gold { height: 1.5px; background: var(--gold); border: 0; }
+.ruled-line { display: flex; align-items: center; gap: 0.75rem; min-height: 4.5rem; padding-block: 0.6rem; border-bottom: 1px solid var(--line); }
+.ruled-line .line-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.ruled-line.is-active .line-icon { background: var(--accent-soft); color: var(--accent); }
+.margin-check {
+    display: grid; place-items: center; width: 2rem; height: 2rem; flex-shrink: 0; border-radius: 0.5rem;
+    border: 1.5px solid var(--line-strong); color: var(--on-accent);
+    transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.is-active .margin-check { border-color: var(--accent); border-width: 2px; }
+.is-done .margin-check { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.is-done .line-title { color: var(--muted); }
+.draw svg path { stroke-dasharray: 24; animation: draw-check 320ms var(--ease-out) both; }
+@keyframes draw-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+button.margin-check:active, .ruled-line:active .margin-check { transform: scale(0.92); }
+
+/* Week squares, like an attendance grid */
+.week-sq { width: 0.8rem; height: 0.8rem; border-radius: 3px; border: 1.5px solid var(--line-strong); }
+.week-sq.on { background: var(--accent); border-color: var(--accent); }
+.week-sq.today { border-color: var(--gold); border-width: 2px; }
+
+/* Bottom sheets: rise from the bottom; scrim fades. Interruptible CSS transitions. */
+.sheet-enter { transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms var(--ease-out); }
+.sheet-leave { transition: transform 200ms var(--ease-in-out), opacity 160ms ease; }
+.sheet-from { transform: translateY(100%); }
+.fade-enter { transition: opacity 200ms var(--ease-out); }
+.fade-leave { transition: opacity 160ms ease; }
+.fade-from { opacity: 0; }
+@media (min-width: 640px) { .sheet-from { transform: translateY(24px) scale(0.98); opacity: 0; } }
+
+/* Counter tap: a short squeeze; the number changes without a bounce. */
+.counter-btn { transition: transform 120ms var(--ease-out), background-color 200ms var(--ease-out); box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 22%, transparent); }
+.counter-btn:active { transform: scale(0.95); }
+
+/* Choice cards (Quran: page view / full surah) */
+.choice { display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 1rem; border-radius: 1rem; text-align: start; transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.choice:active { transform: scale(0.98); }
+.choice-primary { background: var(--accent); color: var(--on-accent); }
+.choice-secondary { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.choice .choice-ic { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 999px; flex-shrink: 0; }
+.choice-primary .choice-ic { background: var(--surface); color: var(--accent); }
+.choice-secondary .choice-ic { background: var(--surface-2); color: var(--text); }
+
+/* Staggered entrance for the home page sections only (once per load). */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.stagger > * { animation: rise-in 300ms var(--ease-out) both; }
+.stagger > *:nth-child(2) { animation-delay: 45ms; } .stagger > *:nth-child(3) { animation-delay: 80ms; }
+.stagger > *:nth-child(4) { animation-delay: 105ms; } .stagger > *:nth-child(n+5) { animation-delay: 125ms; }
+
+/* Toasts: in from below, quick out. */
+.toast { box-shadow: var(--shadow-float); }
+
+/* Mushaf on wide screens: two facing pages */
+.mushaf-spread { display: flex; gap: 0; justify-content: center; align-items: stretch; }
+.mushaf-spread .mushaf-frame { border-radius: 0; }
+.mushaf-spread > .mushaf-page:first-child .mushaf-frame { border-start-start-radius: 1rem; border-end-start-radius: 1rem; }
+.mushaf-spread > .mushaf-page:last-child .mushaf-frame { border-start-end-radius: 1rem; border-end-end-radius: 1rem; }

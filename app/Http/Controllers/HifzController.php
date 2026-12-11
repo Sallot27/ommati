@@ -30,8 +30,7 @@ class HifzController extends Controller
             'total' => (int) $counts->sum(),
             'dueReview' => $user->memorized()->whereDate('next_review_on', '<=', now()->toDateString())->count(),
             'today' => (int) $user->today()->ayahs_memorized,
-            'target' => (int) $user->pref('hifz_daily_target'),
-            'whole' => (bool) $user->pref('hifz_whole'),
+            'goal' => $user->hifzGoal(),
             'streak' => ActivityDay::streak($user),
         ]);
     }
@@ -50,17 +49,21 @@ class HifzController extends Controller
             }
         }
 
-        // Ayat of this surah still to memorize from here: the whole-surah session length.
+        // Ayat of this surah still to memorize from here. With no goal (the default) the
+        // session runs to the end of the surah, or until she taps «اكتفيت اليوم».
         $remaining = $s['count'] - $from + 1;
-        $whole = (bool) $user->pref('hifz_whole') || $request->boolean('whole');
+        $goal = $user->hifzGoal();
+        if ($request->boolean('whole')) {
+            $goal = ['mode' => 'whole', 'n' => null];
+        }
 
         return view('hifz.learn', [
             'surah' => $s,
             'from' => $from,
             'memorized' => $memorized,
-            'target' => $whole ? $remaining : min($remaining, max(1, (int) $user->pref('hifz_daily_target'))),
+            'target' => $goal['mode'] === 'count' ? min($remaining, $goal['n']) : $remaining,
             'remaining' => $remaining,
-            'whole' => $whole,
+            'goal' => $goal['mode'],
             'reciters' => Quran::RECITERS,
             'reciter' => Quran::reciter($user->pref('reciter')),
         ]);
@@ -138,11 +141,9 @@ class HifzController extends Controller
 
     public function target(Request $request)
     {
-        $data = $request->validate(['target' => 'required|string|in:1,2,3,5,7,10,15,20,whole']);
-        $request->user()->setPrefs($data['target'] === 'whole'
-            ? ['hifz_whole' => true]
-            : ['hifz_whole' => false, 'hifz_daily_target' => (int) $data['target']]);
+        $data = $request->validate(['target' => 'required|string|in:open,whole,1,2,3,5,7,10,15,20']);
+        $request->user()->setPrefs(['hifz_goal' => is_numeric($data['target']) ? (int) $data['target'] : $data['target']]);
 
-        return back();
+        return back()->with('status', 'تم حفظ هدف الحفظ');
     }
 }

@@ -96,9 +96,11 @@ class SettingsController extends Controller
         @set_time_limit(300);
         $s = $midad->sync(maxPages: 6, full: true);
 
-        return back()->with('status', $s['pages'] === $s['failed']
-            ? 'تعذّر الوصول إلى موقع مداد الآن. حاول لاحقاً.'
-            : "تم تحديث الصوتيات: أُضيف {$s['added']} وتحدّث {$s['updated']} (قُرئت {$s['pages']} صفحة).");
+        if ($s['pages'] === $s['failed']) {
+            return back()->with('error', 'تعذّر الوصول إلى موقع مداد الآن. اضغط «فحص الاتصال بمداد» لمعرفة السبب.');
+        }
+
+        return back()->with('status', "تم تحديث الصوتيات: أُضيف {$s['added']} وتحدّث {$s['updated']} (قُرئت {$s['pages']} صفحة).");
     }
 
     /** Show what midad.com returns to this server, to diagnose an empty audio list. */

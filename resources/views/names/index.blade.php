@@ -3,10 +3,10 @@
 @section('back', route('more'))
 
 @section('content')
-<a href="{{ route('names.show', $today['index']) }}" class="khatam-band block rounded-2xl px-5 py-6 text-center text-white">
-    <p class="text-white/75">اسم اليوم</p>
-    <p class="quran mt-1 text-[2.4rem] leading-tight text-white">{{ $today['name'] }}</p>
-    <p class="mt-2 text-white/85">تأمّلي معناه ←</p>
+<a href="{{ route('names.show', $today['index']) }}" class="khatam-band block rounded-2xl px-5 py-6 text-center text-on-accent">
+    <p class="text-on-accent/75">اسم اليوم</p>
+    <p class="quran mt-1 text-[2.4rem] leading-tight text-on-accent">{{ $today['name'] }}</p>
+    <p class="mt-2 text-on-accent/85">تأمّلي معناه ←</p>
 </a>
 
 <p class="mt-5 text-muted">تسعة وتسعون اسماً ثابتة في القرآن الكريم والسنة الصحيحة. كل اسم مع دليله: آية من المصحف مع تفسيرها، أو حديث صحيح.</p>

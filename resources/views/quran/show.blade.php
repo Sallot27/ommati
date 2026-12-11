@@ -1,13 +1,17 @@
 @extends('layouts.app')
 @section('title', 'سورة '.$surah['name'])
 @section('back', route('quran.index'))
+@section('header-actions')
+    <x-text-size />
+    <a href="{{ route('mushaf') }}?s={{ $surah['n'] }}&a=1" class="btn btn-soft min-h-11 px-3 text-sm" title="صفحات المصحف"><x-icon name="book" :size="20" /><span class="hidden sm:inline">صفحات المصحف</span></a>
+@endsection
 
 @section('content')
 @php $D = fn ($n) => \App\Services\Quran::digits($n); @endphp
 <div class="pb-20" x-data="quranReader({{ $surah['n'] }}, @js($reciter), {{ (int) request('a') ?: 'null' }}, {{ request()->boolean('play') ? 'true' : 'false' }}, @js($bookmarks))">
 
     <div class="mb-4 text-center">
-        <p class="text-muted">{{ $surah['type'] }} · {{ $D($surah['count']) }} آية · الصفحة {{ $D($surah['pages'][0]) }}</p>
+        <p class="text-muted">{{ $surah['type'] }} · {{ \App\Services\Quran::countAyat($surah['count']) }} · الصفحة {{ $D($surah['pages'][0]) }}</p>
         @if (! in_array($surah['n'], [1, 9]))
             <p class="quran mt-3 text-center">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>
         @endif
@@ -36,19 +40,20 @@
         @endforeach
     </article>
 
-    <nav class="mt-8 flex gap-3">
-        @if ($next)
-            <a href="{{ route('quran.show', $next['n']) }}" class="btn btn-soft flex-1"><x-icon name="back" :size="18" /> سورة {{ $next['name'] }}</a>
-        @endif
+    {{-- RTL, as in the mushaf: the previous surah on the right, the next on the left --}}
+    <nav class="mt-8 flex gap-3" aria-label="السور">
         @if ($prev)
-            <a href="{{ route('quran.show', $prev['n']) }}" class="btn btn-soft flex-1">سورة {{ $prev['name'] }} <x-icon name="forward" :size="18" /></a>
+            <a href="{{ route('quran.show', $prev['n']) }}" class="btn btn-soft flex-1"><x-icon name="back" :size="18" /> السابقة: {{ $prev['name'] }}</a>
+        @endif
+        @if ($next)
+            <a href="{{ route('quran.show', $next['n']) }}" class="btn btn-soft flex-1">التالية: {{ $next['name'] }} <x-icon name="forward" :size="18" /></a>
         @endif
     </nav>
 
     {{-- Player bar --}}
-    <div class="fixed inset-x-0 z-30 px-3" style="bottom: calc(5.4rem + env(safe-area-inset-bottom))">
-        <div class="mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 shadow-lg shadow-black/10">
-            <button @click="toggle()" class="grid size-12 shrink-0 place-items-center rounded-full bg-lapis-ink text-white dark:text-[#0f1823]" :aria-label="playing ? 'إيقاف' : 'تشغيل'">
+    <div class="fixed inset-x-0 z-30 px-3 lg:ps-[calc(248px+0.75rem)] lg:!bottom-6" style="bottom: calc(5.4rem + env(safe-area-inset-bottom))">
+        <div class="float mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2">
+            <button @click="toggle()" class="grid size-12 shrink-0 place-items-center rounded-full bg-lapis-ink text-on-accent" :aria-label="playing ? 'إيقاف' : 'تشغيل'">
                 <x-icon name="pause" x-show="playing" x-cloak />
                 <x-icon name="play" x-show="!playing" />
             </button>
@@ -112,7 +117,7 @@
                 @foreach (['muyassar' => 'الميسّر', 'mukhtasar' => 'المختصر', 'saadi' => 'السعدي'] as $key => $label)
                     <button role="tab" @click="tafsirSource = '{{ $key }}'; loadTafsir()"
                             :aria-selected="tafsirSource === '{{ $key }}'"
-                            :class="tafsirSource === '{{ $key }}' ? 'bg-lapis-ink text-white dark:text-[#0f1823]' : 'bg-surface-2'"
+                            :class="tafsirSource === '{{ $key }}' ? 'bg-lapis-ink text-on-accent' : 'bg-surface-2'"
                             class="chip shrink-0 px-4 py-1.5">{{ $label }}</button>
                 @endforeach
             </div>
@@ -122,7 +127,7 @@
             </div>
         </section>
     </div>
-    <p x-show="markSaved" x-cloak x-transition class="fixed inset-x-0 z-[70] mx-auto w-fit rounded-full bg-lapis-ink px-4 py-2 text-sm text-white shadow-lg dark:text-[#0f1823]" style="bottom: 7rem" x-text="markSaved"></p>
+    <p x-show="markSaved" x-cloak x-transition class="fixed inset-x-0 z-[70] mx-auto w-fit toast rounded-full bg-ink px-4 py-2 text-sm text-bg" style="bottom: 7rem" x-text="markSaved"></p>
 </div>
     <x-waqf-sheet />
 @endsection

@@ -4,40 +4,43 @@
 @section('immersive', '1')
 
 @section('header-actions')
-    <button type="button" onclick="window.dispatchEvent(new Event('mushaf-tajweed'))" class="btn btn-soft min-h-10 px-3 text-sm" id="tajweed-toggle">تجويد</button>
-    <button type="button" onclick="window.dispatchEvent(new Event('mushaf-index'))" class="btn btn-soft min-h-10 px-3 text-sm" aria-label="الفهرس"><x-icon name="grid" :size="20" /></button>
+    <button type="button" onclick="window.dispatchEvent(new Event('mushaf-tajweed'))" class="btn btn-soft size-11 min-h-11 !px-0 text-sm sm:w-auto sm:!px-3" id="tajweed-toggle" aria-label="التجويد"><x-icon name="eye" :size="20" class="sm:hidden" /><span class="hidden sm:inline">التجويد</span></button>
+    <button type="button" onclick="window.dispatchEvent(new Event('mushaf-size'))" class="btn btn-soft size-11 min-h-11 !px-0 text-sm sm:w-auto sm:!px-3" id="size-toggle" aria-label="حجم الخط في المصحف"><span class="text-[1.05rem] font-semibold">أ+</span><span class="hidden sm:inline" id="size-label">ملء العرض</span></button>
+    <button type="button" onclick="window.dispatchEvent(new Event('mushaf-index'))" class="btn btn-soft size-11 min-h-11 !px-0 text-sm" aria-label="الفهرس"><x-icon name="grid" :size="20" /></button>
 @endsection
 
 @section('content')
-<div x-data="mushaf(@js($cfg))" @mushaf-index.window="sheet = 'index'" @waqf-closed.window="markWord = null" @mushaf-tajweed.window="toggleTajweed()" x-effect="document.getElementById('tajweed-toggle')?.classList.toggle('tj-on', tajweed)" class="-mx-4 pb-16">
+<div x-data="mushaf(@js($cfg))" @mushaf-index.window="sheet = 'index'" @waqf-closed.window="markWord = null" @mushaf-tajweed.window="toggleTajweed()" @mushaf-size.window="toggleZoom()" x-effect="document.getElementById('tajweed-toggle')?.classList.toggle('tj-on', tajweed); document.getElementById('size-toggle')?.classList.toggle('tj-on', zoom)" class="-mx-4 pb-16">
 
-    {{-- Page --}}
+    {{-- Page (on wide screens: two facing pages, the odd page on the right as in the printed mushaf) --}}
     <div class="px-2">
-        <div x-ref="page" class="mushaf-page mx-auto max-w-[34rem]">
+        <div x-ref="page" :class="spread ? 'mushaf-spread mx-auto max-w-[78rem] gap-0' : ''">
+        <template x-for="pg in view" :key="pg.n">
+        <div class="mushaf-page mx-auto w-full" :class="spread ? 'max-w-[38rem] flex-1' : 'max-w-[34rem]'">
             <div class="flex items-center justify-between px-1 pb-1.5 text-sm text-muted">
-                <span x-text="surahTitle ? 'سورة ' + surahTitle : ''"></span>
-                <span x-text="'الجزء ' + ar(meta.j)"></span>
+                <span x-text="titleOf(pg.n)"></span>
+                <span x-text="'الجزء ' + ar(metaOf(pg.n).j)"></span>
             </div>
 
             <div class="mushaf-frame">
-                <p x-show="loading && !lines.length" class="py-32 text-center text-muted">جاري تحميل صفحة المصحف…</p>
+                <p x-show="loading && !pg.lines.length" class="py-32 text-center text-muted">جاري تحميل صفحة المصحف…</p>
                 <p x-show="error" x-cloak x-text="error" class="rounded-xl bg-saffron-soft px-4 py-3 text-center"></p>
 
-                <div x-ref="lines" class="mushaf-lines" :class="{ 'opacity-40': loading, 'mushaf-opening': page <= 2 }" dir="rtl">
-                    <template x-for="(line, i) in lines" :key="page + '-' + i">
+                <div class="mushaf-lines" :class="{ 'opacity-40': loading, 'mushaf-opening': pg.n <= 2 }" dir="rtl">
+                    <template x-for="(line, i) in pg.lines" :key="pg.n + '-' + i">
                         <div class="mushaf-row">
                             <div class="mushaf-line" :data-line="lineKind(line)">
                                 <template x-for="(w, j) in line" :key="j">
-                                    <span :style="wordStyle(w)"
-                                          :class="{ 'mushaf-hl': isAyah(w) && w.k === active, 'mushaf-mark-hl': markWord === i + '-' + j, 'cursor-pointer': isAyah(w), 'mushaf-h': w.t === 'h' }"
+                                    <span :style="wordStyle(w, pg)"
+                                          :class="{ 'mushaf-hl': isAyah(w) && w.k === active, 'mushaf-mark-hl': markWord === pg.n + '-' + i + '-' + j, 'cursor-pointer': isAyah(w), 'mushaf-h': w.t === 'h' }"
                                           @click="isAyah(w) && select(w.k)"
                                           x-text="glyph(w)"></span>
                                 </template>
                             </div>
                             {{-- Waqf marks of this line, in the outer margin (right on odd pages, left on even ones) --}}
-                            <div class="mushaf-margin" :style="'order:' + (page % 2 ? -1 : 1)">
+                            <div class="mushaf-margin" :style="'order:' + (pg.n % 2 ? -1 : 1)">
                               <div class="mushaf-margin-in">
-                                <template x-for="m in lineBookmarks(line)" :key="'b' + m.id">
+                                <template x-for="m in lineBookmarks(line, pg)" :key="'b' + m.id">
                                     <button type="button" class="mark-ribbon" @click="select(m.s + ':' + m.a)" :aria-label="'علامتك: سورة ' + m.name + ' الآية ' + ar(m.a)"><x-icon name="star" :size="12" /></button>
                                 </template>
                                 <div class="tj-dots" x-show="lineRules(line).length">
@@ -45,7 +48,7 @@
                                         <button type="button" class="tj-dot" :style="'--c:' + ruleColor(r)" @click="$dispatch('tajweed', r)" :aria-label="tj.rules[r].name"></button>
                                     </template>
                                 </div>
-                                <template x-for="mk in lineMarks(line, i)" :key="mk.key">
+                                <template x-for="mk in lineMarks(line, pg.n + '-' + i)" :key="mk.key">
                                     <button type="button" class="waqf-chip" :class="tajweed && tajweedReady ? 'tone-waqf' : 'tone-' + waqf[mk.ch].tone"
                                             @click="markWord = mk.id; $dispatch('waqf', mk.ch)"
                                             :aria-label="'علامة ' + waqf[mk.ch].name" x-text="waqf[mk.ch].label"></button>
@@ -57,7 +60,11 @@
                 </div>
             </div>
 
-            <p class="pt-1.5 text-center text-sm text-muted" x-text="ar(page)"></p>
+            <p class="pt-1.5 text-center text-sm text-muted" x-text="ar(pg.n)"></p>
+        </div>
+        </template>
+        </div>
+        <div class="mx-auto max-w-[34rem]">
 
             {{-- Tajweed legend: the colours used on this page --}}
             <div x-show="tajweed && tajweedReady" x-cloak class="mt-1 flex flex-wrap justify-center gap-1.5 px-1">
@@ -74,11 +81,11 @@
 
     {{-- Bottom bar: RTL — previous on the right, next on the left --}}
     <div class="fixed inset-x-0 z-30 px-3" style="bottom: max(env(safe-area-inset-bottom), 0.75rem)">
-        <div class="mx-auto flex max-w-2xl items-center gap-1.5 rounded-2xl border border-line bg-surface px-2 py-2 shadow-lg shadow-black/10">
+        <div class="mx-auto flex max-w-2xl items-center gap-1.5 rounded-2xl border border-line bg-surface px-2 py-2 float">
             <button @click="prev()" :disabled="page <= 1" class="grid size-12 place-items-center rounded-xl bg-surface-2 disabled:opacity-40" aria-label="الصفحة السابقة">
                 <x-icon name="back" :size="20" />
             </button>
-            <button @click="toggle()" class="grid size-12 shrink-0 place-items-center rounded-full bg-lapis-ink text-white dark:text-[#0f1823]" :aria-label="playing ? 'إيقاف' : 'تشغيل'">
+            <button @click="toggle()" class="grid size-12 shrink-0 place-items-center rounded-full bg-lapis-ink text-on-accent" :aria-label="playing ? 'إيقاف' : 'تشغيل'">
                 <x-icon name="pause" x-show="playing" x-cloak />
                 <x-icon name="play" x-show="!playing" />
             </button>
@@ -86,7 +93,7 @@
                 <span class="block truncate text-sm font-medium" x-text="reciters[reciter].name"></span>
                 <span class="block truncate text-xs text-muted" x-text="playing && active ? keyLabel(active) : 'صفحة ' + ar(page) + ' من ٦٠٤'"></span>
             </button>
-            <button @click="next()" :disabled="page >= 604" class="grid size-12 place-items-center rounded-xl bg-lapis-ink text-white disabled:opacity-40 dark:text-[#0f1823]" aria-label="الصفحة التالية">
+            <button @click="next()" :disabled="page >= 604" class="grid size-12 place-items-center rounded-xl bg-lapis-ink text-on-accent disabled:opacity-40" aria-label="الصفحة التالية">
                 <x-icon name="forward" :size="20" />
             </button>
         </div>
@@ -125,7 +132,7 @@
                 @foreach (['muyassar' => 'الميسّر', 'mukhtasar' => 'المختصر', 'saadi' => 'السعدي', 'tadabbur' => 'تدبّر وعمل'] as $key => $label)
                     <button role="tab" @click="tafsirSource = '{{ $key }}'; loadTafsir()"
                             :aria-selected="tafsirSource === '{{ $key }}'"
-                            :class="tafsirSource === '{{ $key }}' ? 'bg-lapis-ink text-white dark:text-[#0f1823]' : 'bg-surface-2'"
+                            :class="tafsirSource === '{{ $key }}' ? 'bg-lapis-ink text-on-accent' : 'bg-surface-2'"
                             class="chip shrink-0 px-4 py-1.5">{{ $label }}</button>
                 @endforeach
             </div>
@@ -193,7 +200,7 @@
                 </div>
                 <div x-show="tab === 'juz'" class="grid grid-cols-3 gap-2">
                     <template x-for="(p, j) in juz" :key="j">
-                        <button @click="goPage(p)" class="rounded-xl border border-line py-3" :class="meta.j == j ? 'bg-lapis-ink text-white dark:text-[#0f1823]' : 'bg-surface-2'">
+                        <button @click="goPage(p)" class="rounded-xl border border-line py-3" :class="meta.j == j ? 'bg-lapis-ink text-on-accent' : 'bg-surface-2'">
                             <span class="block font-medium" x-text="'الجزء ' + ar(j)"></span>
                             <span class="text-xs opacity-70" x-text="'ص ' + ar(p)"></span>
                         </button>
@@ -212,7 +219,7 @@
             </div>
         </section>
     </div>
-    <p x-show="markSaved" x-cloak x-transition class="fixed inset-x-0 z-[70] mx-auto w-fit rounded-full bg-lapis-ink px-4 py-2 text-sm text-white shadow-lg dark:text-[#0f1823]" style="bottom: 6rem" x-text="markSaved"></p>
+    <p x-show="markSaved" x-cloak x-transition class="fixed inset-x-0 z-[70] mx-auto w-fit toast rounded-full bg-ink px-4 py-2 text-sm text-bg" style="bottom: 6rem" x-text="markSaved"></p>
 </div>
 <x-tajweed-sheet />
 <x-waqf-sheet />

@@ -18,6 +18,7 @@ use App\Http\Controllers\ReaderAuthController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\TreasuryController;
+use App\Http\Controllers\WidgetController;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 
@@ -104,8 +105,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/push/subscribe', [PushController::class, 'subscribe'])->name('push.subscribe');
     Route::post('/push/unsubscribe', [PushController::class, 'unsubscribe'])->name('push.unsubscribe');
+    Route::post('/widget/token', [WidgetController::class, 'token'])->name('widget.token');
     Route::post('/push/test', [PushController::class, 'test'])->middleware('throttle:5,1')->name('push.test');
 });
+
+// ويدجت الشاشة الرئيسية (Scriptable): رابط خاص لكل شخص
+Route::get('/widget/{token}', [WidgetController::class, 'data'])->middleware('throttle:60,1')->name('widget.data');
 
 // بوت تيلغرام
 Route::post('/telegram/webhook', TelegramWebhookController::class)->name('telegram.webhook');
@@ -125,7 +130,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/telegram/webhook', [Admin\SettingsController::class, 'telegramWebhook'])->name('telegram.webhook');
         Route::post('/telegram/approve', [Admin\SettingsController::class, 'telegramApprove'])->name('telegram.approve');
         Route::post('/telegram/revoke', [Admin\SettingsController::class, 'telegramRevoke'])->name('telegram.revoke');
-        Route::post('/push/test', [Admin\SettingsController::class, 'pushTest'])->name('push.test');
+        Route::post('/widget/token', [WidgetController::class, 'token'])->name('widget.token');
+    Route::post('/push/test', [Admin\SettingsController::class, 'pushTest'])->name('push.test');
         Route::post('/audio/sync', [Admin\SettingsController::class, 'audioSync'])->name('audio.sync');
         Route::post('/audio/check', [Admin\SettingsController::class, 'audioCheck'])->name('audio.check');
     });
@@ -145,8 +151,8 @@ Route::get('/manifest.webmanifest', function () {
         'scope' => '/',
         'display' => 'standalone',
         'orientation' => 'portrait',
-        'background_color' => '#f5f7f6',
-        'theme_color' => '#1f4569',
+        'background_color' => '#fbf6ed',
+        'theme_color' => '#fbf6ed',
         'icons' => [
             ['src' => '/icons/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png'],
             ['src' => '/icons/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png'],

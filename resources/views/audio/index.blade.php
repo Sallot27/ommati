@@ -22,7 +22,7 @@
 
     @if ($lastItem)
         <button type="button" x-show="!current" @click="resume()" class="flex w-full items-center gap-3 rounded-2xl border border-saffron/40 bg-saffron-soft px-4 py-3 text-start">
-            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-lapis-ink text-white dark:text-[#0f1823]"><x-icon name="play" :size="18" /></span>
+            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-lapis-ink text-on-accent"><x-icon name="play" :size="18" /></span>
             <span class="min-w-0 flex-1">
                 <span class="block font-semibold">أكملي الاستماع</span>
                 <span class="block truncate text-sm text-muted">{{ $lastItem->title }} — {{ $lastItem->speakerName() }}</span>
@@ -33,9 +33,9 @@
     {{-- Scholars (lectures are from these scholars only) --}}
     @if ($type === 'lecture')
         <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" aria-label="المشايخ">
-            <a href="{{ $link(['scholar' => null]) }}" class="chip shrink-0 px-4 py-1.5 {{ $scholar ? 'bg-surface-2' : 'bg-lapis-ink text-white dark:text-[#0f1823]' }}">كل المشايخ</a>
+            <a href="{{ $link(['scholar' => null]) }}" class="chip shrink-0 px-4 py-1.5 {{ $scholar ? 'bg-surface-2' : 'bg-lapis-ink text-on-accent' }}">كل المشايخ</a>
             @foreach ($scholars as $key => $s)
-                <a href="{{ $link(['scholar' => $key]) }}" class="chip shrink-0 px-4 py-1.5 {{ $scholar === $key ? 'bg-lapis-ink text-white dark:text-[#0f1823]' : 'bg-surface-2' }}">{{ $s['name'] }}</a>
+                <a href="{{ $link(['scholar' => $key]) }}" class="chip shrink-0 px-4 py-1.5 {{ $scholar === $key ? 'bg-lapis-ink text-on-accent' : 'bg-surface-2' }}">{{ $s['name'] }}</a>
             @endforeach
         </div>
     @endif
@@ -44,10 +44,10 @@
     <div>
         <h2 class="mb-2 text-sm font-semibold text-muted">المحاور</h2>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ $link(['topic' => null]) }}" class="chip px-3.5 py-1.5 {{ $topic ? 'bg-surface-2' : 'bg-teal text-white' }}">الكل</a>
+            <a href="{{ $link(['topic' => null]) }}" class="chip px-3.5 py-1.5 {{ $topic ? 'bg-surface-2' : 'bg-teal text-on-accent' }}">الكل</a>
             @foreach ($topics as $key => $name)
                 @if (($counts[$key] ?? 0) > 0 || $topic === $key)
-                    <a href="{{ $link(['topic' => $key]) }}" class="chip px-3.5 py-1.5 {{ $topic === $key ? 'bg-teal text-white' : 'bg-surface-2' }}">
+                    <a href="{{ $link(['topic' => $key]) }}" class="chip px-3.5 py-1.5 {{ $topic === $key ? 'bg-teal text-on-accent' : 'bg-surface-2' }}">
                         {{ $name }} <span class="text-xs opacity-70">{{ $D($counts[$key] ?? 0) }}</span>
                     </a>
                 @endif
@@ -104,10 +104,10 @@
     <p class="text-center text-xs text-muted">المواد الصوتية من <a href="https://midad.com" target="_blank" rel="noopener" class="underline">موقع مداد</a>، جزى الله القائمين عليه خيراً.</p>
 
     {{-- Player --}}
-    <div x-show="current" x-cloak class="fixed inset-x-0 z-30 px-3" style="bottom: calc(5.4rem + env(safe-area-inset-bottom))">
-        <div class="mx-auto max-w-2xl rounded-2xl border border-line bg-surface px-3 py-2.5 shadow-lg shadow-black/10">
+    <div x-show="current" x-cloak class="fixed inset-x-0 z-30 px-3 lg:ps-[calc(248px+0.75rem)] lg:!bottom-6" style="bottom: calc(5.4rem + env(safe-area-inset-bottom))">
+        <div class="mx-auto max-w-2xl rounded-2xl border border-line bg-surface px-3 py-2.5 float">
             <div class="flex items-center gap-2">
-                <button @click="toggle()" class="grid size-12 shrink-0 place-items-center rounded-full bg-lapis-ink text-white disabled:opacity-50 dark:text-[#0f1823]" :disabled="loading" :aria-label="playing ? 'إيقاف' : 'تشغيل'">
+                <button @click="toggle()" class="grid size-12 shrink-0 place-items-center rounded-full bg-lapis-ink text-on-accent disabled:opacity-50" :disabled="loading" :aria-label="playing ? 'إيقاف' : 'تشغيل'">
                     <x-icon name="pause" x-show="playing" x-cloak />
                     <x-icon name="play" x-show="!playing" />
                 </button>

@@ -25,7 +25,10 @@
     @endauth
     <main class="mx-auto max-w-4xl px-4 py-6">
         @if (session('status'))
-            <div class="mb-4 rounded-xl bg-teal-soft px-4 py-3 text-teal">{{ session('status') }}</div>
+            <div class="mb-4 rounded-xl bg-accent-soft px-4 py-3 text-accent-text" role="status">{{ session('status') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-danger" role="alert">{{ session('error') }}</div>
         @endif
         @if ($errors->any())
             <div class="mb-4 rounded-xl bg-saffron-soft px-4 py-3">

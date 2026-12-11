@@ -3,28 +3,27 @@
 @section('back', route('hifz.index'))
 
 @section('content')
-<div x-data="hifzSession(@js(['surah' => $surah['n'], 'name' => $surah['name'], 'count' => $surah['count'], 'from' => $from, 'memorized' => $memorized, 'target' => $target, 'remaining' => $remaining, 'whole' => $whole, 'reciter' => $reciter]))" x-cloak>
+<div x-data="hifzSession(@js(['surah' => $surah['n'], 'name' => $surah['name'], 'count' => $surah['count'], 'from' => $from, 'memorized' => $memorized, 'target' => $target, 'remaining' => $remaining, 'goal' => $goal, 'reciter' => $reciter]))" x-cloak>
     <p x-show="loading" class="py-10 text-center text-muted">جاري التحميل…</p>
 
     <template x-if="!loading && !done">
         <div>
-            <div class="flex items-center justify-between">
-                <p class="text-muted">الآية <span x-text="ar(index)"></span> من <span x-text="ar(total)"></span></p>
-                <div x-show="target <= 12" class="flex gap-1" aria-label="ورد اليوم">
-                    <template x-for="n in target" :key="n">
-                        <span class="size-2.5 rounded-full" :class="n <= learnedToday.length ? 'bg-teal' : 'bg-line'"></span>
-                    </template>
-                </div>
-                <p x-show="target > 12" class="text-sm text-muted">حفظتِ <span x-text="ar(learnedToday.length)"></span> من <span x-text="ar(target)"></span></p>
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-muted">الآية <span x-text="ar(index)"></span> من <span x-text="ar(total)"></span><span x-show="goal === 'open'"> · بدون حد</span></p>
+                <p class="text-[0.95rem] text-accent-text" x-show="learnedToday.length" x-text="'حفظتِ ' + countAyat(learnedToday.length) + ' الآن'"></p>
+                <p class="text-[0.95rem] text-muted" x-show="goal === 'count'" x-text="'هدفك ' + countAyat(target)"></p>
             </div>
-            <button x-show="!whole && remaining > target" @click="wholeSurah()" type="button" class="btn btn-soft mt-2 min-h-9 w-full text-sm">
-                احفظي السورة كاملة (<span x-text="ar(remaining)"></span> آية)
-            </button>
+            {{-- The whole surah as a ruler: memorized ayat in green, the current one in gold --}}
+            <ol class="mt-2 flex gap-[3px]" aria-hidden="true">
+                <template x-for="n in total" :key="n">
+                    <li class="h-2 min-w-0 flex-1 rounded-[2px] transition-colors duration-300" :class="n === index ? 'bg-gold' : (isMemorized(n) ? 'bg-accent' : 'bg-line')"></li>
+                </template>
+            </ol>
 
             <ol class="mt-3 grid grid-cols-3 gap-1 text-center text-sm">
-                <li class="rounded-full py-1" :class="step === 'listen' ? 'bg-lapis-ink text-white dark:text-[#0f1823]' : 'bg-surface-2 text-muted'">١. استمعي</li>
-                <li class="rounded-full py-1" :class="step === 'read' ? 'bg-lapis-ink text-white dark:text-[#0f1823]' : 'bg-surface-2 text-muted'">٢. اقرئي</li>
-                <li class="rounded-full py-1" :class="step === 'recite' ? 'bg-lapis-ink text-white dark:text-[#0f1823]' : 'bg-surface-2 text-muted'">٣. سمّعي</li>
+                <li class="rounded-full py-1.5 transition-colors" :class="step === 'listen' ? 'bg-accent-soft font-semibold text-accent-text' : 'bg-surface-2 text-muted'">١. استمعي</li>
+                <li class="rounded-full py-1.5 transition-colors" :class="step === 'read' ? 'bg-accent-soft font-semibold text-accent-text' : 'bg-surface-2 text-muted'">٢. اقرئي</li>
+                <li class="rounded-full py-1.5 transition-colors" :class="step === 'recite' ? 'bg-accent-soft font-semibold text-accent-text' : 'bg-surface-2 text-muted'">٣. سمّعي</li>
             </ol>
 
             <template x-if="index > 1 && ayahs[index - 2]">
@@ -54,7 +53,7 @@
                     <span x-text="playing ? 'إيقاف' : (played ? 'أكملي الاستماع' : 'استمعي للآية')"></span>
                 </button>
                 <p class="text-center text-sm text-muted">استمعتِ <span x-text="ar(played)"></span> من <span x-text="ar(repeats)"></span> مرات</p>
-                <button @click="toRead()" class="btn btn-primary w-full">اقرئيها بنفسك الآن</button>
+                <button @click="toRead()" class="btn btn-outline w-full">اقرئيها بنفسك الآن</button>
             </div>
 
             {{-- Step 2: read with fading --}}
@@ -78,17 +77,21 @@
                 <template x-if="revealed >= words.length">
                     <div class="space-y-2">
                         <p class="text-center text-lg">هل سمّعتِها بلا خطأ؟</p>
-                        <button @click="gotIt()" class="btn btn-teal w-full text-lg"><x-icon name="check" /> نعم، حفظتها</button>
-                        <button @click="again()" class="btn btn-soft w-full"><x-icon name="repeat" :size="20" /> أحتاج تكرار</button>
+                        <button @click="gotIt()" class="btn btn-primary w-full text-lg"><x-icon name="check" /> نعم، ثبتت — الآية التالية</button>
+                        <button @click="again()" class="btn btn-outline w-full"><x-icon name="repeat" :size="20" /> كرّري مرة أخرى</button>
                     </div>
                 </template>
             </div>
+
+            {{-- Always available: no limit, she stops when she wants --}}
+            <button type="button" @click="enough()" class="btn btn-quiet mt-5 w-full text-lg">اكتفيت اليوم</button>
+            <p class="text-center text-sm text-muted">لا يوجد حد للآيات. احفظي ما تيسّر، ونحفظ مكانك تلقائياً لتكملي غداً.</p>
         </div>
     </template>
 
     {{-- Linking the new ayat together --}}
-    <div x-show="linking" class="fixed inset-0 z-50 grid place-items-end bg-black/40 sm:place-items-center">
-        <section class="max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-surface px-5 pb-8 pt-5 safe-bottom sm:rounded-3xl">
+    <div x-show="linking" x-transition:enter="fade-enter" x-transition:enter-start="fade-from" x-transition:leave="fade-leave" x-transition:leave-end="fade-from" class="fixed inset-0 z-50 grid place-items-end bg-ink/40 sm:place-items-center lg:start-[248px]">
+        <section class="float max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-surface px-5 pb-8 pt-5 safe-bottom sm:rounded-3xl">
             <h2 class="text-xl font-semibold">اربطي ما حفظتِ اليوم</h2>
             <p class="mt-1 text-muted">اقرئي الآيات متتابعة من أولها، أو استمعي لها متصلة.</p>
             <p class="quran mt-3 text-center">
@@ -100,20 +103,22 @@
                 <button @click="playLink()" class="btn btn-soft"><x-icon name="headphones" :size="20" /> <span x-text="playing ? 'إيقاف' : 'استماع'"></span></button>
                 <button @click="nextAyah()" class="btn btn-primary">أكملي</button>
             </div>
+            <button type="button" @click="enough()" class="btn btn-quiet mt-2 w-full">اكتفيت اليوم</button>
         </section>
     </div>
 
     {{-- Done for today --}}
     <template x-if="done">
-        <section class="rounded-2xl bg-teal px-5 py-8 text-center text-white dark:text-[#0f1823]">
-            <x-icon name="star" :size="44" class="mx-auto" />
-            <p class="mt-3 text-2xl font-semibold">بارك الله فيكِ!</p>
-            <p class="mt-1 text-lg opacity-90">حفظتِ اليوم <span x-text="ar(learnedToday.length)"></span> آيات من سورة <span x-text="name"></span></p>
-            <p class="mt-2 opacity-90">سنذكّرك بمراجعتها غداً بإذن الله.</p>
-            <div class="mt-5 grid gap-2">
-                <button x-show="index < total" @click="keepGoing()" class="btn bg-white/20">أريد أن أحفظ المزيد</button>
-                <button x-show="index < total" @click="finishSurah()" class="btn bg-white/20">أكملي السورة حتى آخرها</button>
-                <a href="{{ route('hifz.index') }}" class="btn bg-white/20">العودة</a>
+        <section class="card px-5 py-8 text-center">
+            <span class="mx-auto grid size-16 place-items-center rounded-full bg-accent-soft text-accent"><x-icon name="check" :size="34" /></span>
+            <p class="mt-3 font-display text-[2rem] font-bold">بارك الله فيكِ</p>
+            <p class="mt-1 text-lg" x-show="learnedToday.length" x-text="'حفظتِ اليوم ' + countAyat(learnedToday.length) + ' من سورة ' + name"></p>
+            <p class="mt-1 text-lg" x-show="!learnedToday.length">مكانك محفوظ: الآية <span x-text="ar(index)"></span> من سورة <span x-text="name"></span></p>
+            <p class="mt-2 text-muted" x-show="learnedToday.length">نذكّرك بمراجعتها غداً بإذن الله.</p>
+            <div class="mt-6 grid gap-2">
+                <button x-show="index < total" @click="keepGoing()" class="btn btn-primary">أريد أن أحفظ المزيد</button>
+                <a href="{{ route('hifz.index') }}" class="btn btn-soft">العودة للحفظ</a>
+                <a href="{{ route('home') }}" class="btn btn-quiet">صفحة اليوم</a>
             </div>
         </section>
     </template>

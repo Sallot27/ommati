@@ -19,7 +19,7 @@ class QuranBookmarkTest extends TestCase
             ->assertOk()->assertJsonPath('a', 255)->json();
         $this->actingAs($user)->postJson('/quran/bookmarks', ['surah' => 2, 'ayah' => 999])->assertStatus(422);
 
-        $this->actingAs($user)->get('/quran')->assertOk()->assertSee('أكملي من علامتك')->assertSee('آية الكرسي');
+        $this->actingAs($user)->get('/quran')->assertOk()->assertSee('علامتك المحفوظة')->assertSee('آية الكرسي');
         $this->actingAs($user)->get('/quran/2')->assertOk()->assertViewHas('bookmarks', fn ($m) => $m->first()['a'] === 255);
         $this->actingAs($user)->get('/mushaf/42')->assertOk()->assertViewHas('cfg', fn ($c) => $c['bookmarks']->count() === 1);
 
@@ -31,11 +31,17 @@ class QuranBookmarkTest extends TestCase
     public function test_whole_surah_memorization(): void
     {
         $user = User::factory()->create();
+        // No limit by default: the session runs to the end of the surah until she says «اكتفيت».
+        $this->actingAs($user)->get('/hifz/learn/36')->assertOk()->assertViewHas('target', 83)->assertViewHas('goal', 'open');
+
         $this->actingAs($user)->post('/hifz/target', ['target' => 'whole'])->assertRedirect();
-        $this->assertTrue($user->fresh()->pref('hifz_whole'));
-        $this->actingAs($user)->get('/hifz/learn/36')->assertOk()->assertViewHas('target', 83)->assertViewHas('whole', true);
+        $this->assertSame('whole', $user->fresh()->pref('hifz_goal'));
+        $this->actingAs($user)->get('/hifz/learn/36')->assertViewHas('target', 83)->assertViewHas('goal', 'whole');
 
         $this->actingAs($user)->post('/hifz/target', ['target' => '5']);
-        $this->actingAs($user)->get('/hifz/learn/36')->assertViewHas('target', 5);
+        $this->actingAs($user)->get('/hifz/learn/36')->assertViewHas('target', 5)->assertViewHas('goal', 'count');
+
+        $this->actingAs($user)->post('/hifz/target', ['target' => 'open']);
+        $this->actingAs($user)->get('/hifz/learn/36')->assertViewHas('target', 83);
     }
 }

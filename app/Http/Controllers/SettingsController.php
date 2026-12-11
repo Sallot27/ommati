@@ -12,14 +12,16 @@ class SettingsController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $widgetUrl = $user->pref('widget_token') ? route('widget.data', $user->pref('widget_token')) : null;
 
         return view('settings', [
             'user' => $user,
             'reciters' => Quran::RECITERS,
             'surahReciters' => Quran::SURAH_RECITERS,
             'reciter' => Quran::anyReciter($user->pref('reciter')),
-            'target' => (int) $user->pref('hifz_daily_target'),
             'vapid' => config('webpush.vapid.public_key'),
+            'widgetUrl' => $widgetUrl,
+            'widgetScript' => $widgetUrl ? str_replace('__URL__', $widgetUrl, (string) file_get_contents(resource_path('widget/scriptable.js'))) : null,
             'reminders' => [
                 'morning' => Setting::get('reminder_morning'),
                 'evening' => Setting::get('reminder_evening'),
@@ -34,7 +36,6 @@ class SettingsController extends Controller
     {
         $data = $request->validate([
             'reciter' => 'nullable|in:'.implode(',', array_merge(array_keys(Quran::RECITERS), array_keys(Quran::SURAH_RECITERS))),
-            'hifz_daily_target' => 'nullable|integer|min:1|max:20',
             'name' => 'nullable|string|min:2|max:40',
         ]);
         $user = $request->user();
@@ -50,7 +51,6 @@ class SettingsController extends Controller
 
         $prefs = array_filter([
             'reciter' => $data['reciter'] ?? null,
-            'hifz_daily_target' => isset($data['hifz_daily_target']) ? (int) $data['hifz_daily_target'] : null,
         ], fn ($v) => $v !== null);
         if ($prefs) {
             $user->setPrefs($prefs);

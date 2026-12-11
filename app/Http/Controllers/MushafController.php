@@ -60,7 +60,7 @@ class MushafController extends Controller
     public function save(Request $request)
     {
         $data = $request->validate(['page' => 'required|integer|min:1|max:'.Mushaf::PAGES]);
-        $request->user()->setPrefs(['mushaf_page' => $data['page']]);
+        $request->user()->setPrefs(['mushaf_page' => $data['page'], 'last_place' => ['mode' => 'mushaf', 'page' => $data['page'], 'at' => now()->timestamp]]);
 
         return response()->noContent();
     }

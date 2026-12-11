@@ -84,7 +84,7 @@ class QuranController extends Controller
     {
         $data = $request->validate(['s' => 'required|integer', 'a' => 'required|integer']);
         abort_unless($quran->exists($data['s'], $data['a']), 422);
-        $request->user()->setPrefs(['last_read' => ['s' => $data['s'], 'a' => $data['a']]]);
+        $request->user()->setPrefs(['last_read' => ['s' => $data['s'], 'a' => $data['a']], 'last_place' => ['mode' => 'surah', 's' => $data['s'], 'a' => $data['a'], 'at' => now()->timestamp]]);
 
         return response()->noContent();
     }

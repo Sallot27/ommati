@@ -71,11 +71,41 @@
                         <button @click="disable()" :disabled="busy" class="btn btn-soft">إيقاف</button>
                     </div>
                 @else
-                    <p class="rounded-xl bg-saffron-soft px-4 py-3">التذكيرات غير مُعدّة بعد (مفاتيح VAPID).</p>
+                    <p class="rounded-xl bg-saffron-soft px-4 py-3">التذكيرات غير مفعّلة في التطبيق بعد، وسيفعّلها المسؤول قريباً بإذن الله.</p>
                 @endif
                 <p x-show="message" x-text="message" class="text-center text-muted"></p>
             </div>
         </template>
+    </section>
+
+    {{-- Home-screen widget for iPhone (Scriptable) --}}
+    <section id="widget" class="card scroll-mt-20 px-5 py-5" x-data="{ copied: false }">
+        <h2 class="text-[1.4rem]">ويدجت الشاشة الرئيسية</h2>
+        <p class="mt-1 text-muted">مواقيت الصلاة مع الشروق، وورد اليوم، والحفظ، والأذكار على شاشة الآيفون الرئيسية، عن طريق تطبيق <strong>Scriptable</strong> المجاني.</p>
+        @if ($widgetUrl)
+            <ol class="mt-3 list-inside list-decimal space-y-1.5 leading-relaxed">
+                <li>نزّلي تطبيق <a href="https://apps.apple.com/app/scriptable/id1405459188" class="text-accent-text underline" rel="noopener">Scriptable</a> من متجر التطبيقات.</li>
+                <li>اضغطي «انسخي الكود» هنا، ثم افتحي Scriptable واضغطي <strong>+</strong> والصقيه، وسمّيه «رفيق الطاعة».</li>
+                <li>اضغطي مطولاً على الشاشة الرئيسية ← <strong>+</strong> ← Scriptable، واختاري الحجم: المتوسط للمواقيت، أو الكبير للمواقيت وأعمال اليوم.</li>
+                <li>اضغطي على الويدجت ← Script: «رفيق الطاعة». للحجم الصغير اكتبي في Parameter: <code dir="ltr">prayer</code> أو <code dir="ltr">wird</code> أو <code dir="ltr">hifz</code> أو <code dir="ltr">adhkar</code>.</li>
+            </ol>
+            <textarea x-ref="code" readonly dir="ltr" class="mt-3 h-28 w-full rounded-xl border border-line bg-surface-2 p-3 font-mono text-xs" aria-label="كود الويدجت">{{ $widgetScript }}</textarea>
+            <div class="mt-2 flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary" @click="navigator.clipboard?.writeText($refs.code.value).then(() => { copied = true; setTimeout(() => copied = false, 2500) }, () => { $refs.code.select() })">
+                    <x-icon name="check" :size="20" x-show="copied" x-cloak /> <span x-text="copied ? 'تم النسخ' : 'انسخي الكود'"></span>
+                </button>
+                <form method="POST" action="{{ route('widget.token') }}" onsubmit="return confirm('سيتوقف الويدجت القديم حتى تلصقي الكود الجديد. هل تريدين المتابعة؟')">
+                    @csrf
+                    <button class="btn btn-soft">رابط جديد</button>
+                </form>
+            </div>
+            <p class="mt-2 text-sm text-muted">الرابط داخل الكود خاص بك، لا ترسليه لأحد.</p>
+        @else
+            <form method="POST" action="{{ route('widget.token') }}" class="mt-3">
+                @csrf
+                <button class="btn btn-primary w-full">جهّزي الويدجت</button>
+            </form>
+        @endif
     </section>
 
     <form method="POST" action="{{ route('settings.update') }}" class="card space-y-4 px-5 py-5">
@@ -96,14 +126,7 @@
                 </optgroup>
             </select>
         </label>
-        <label class="block">
-            <span class="font-semibold">عدد آيات الحفظ اليومية</span>
-            <select name="hifz_daily_target" class="mt-2 w-full rounded-xl border border-line bg-surface-2 px-3 py-3 text-lg">
-                @foreach ([1, 2, 3, 5, 7, 10] as $n)
-                    <option value="{{ $n }}" @selected($n === $target)>{{ $D($n) }}</option>
-                @endforeach
-            </select>
-        </label>
+        <p class="text-sm text-muted">هدف الحفظ اليومي يُختار من <a href="{{ route('hifz.index') }}" class="text-accent-text underline">صفحة الحفظ</a>.</p>
         <button class="btn btn-primary w-full">حفظ</button>
     </form>
     <form method="POST" action="{{ route('bye') }}" class="text-center">
